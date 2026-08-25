@@ -83,6 +83,32 @@ test('brute force locks after 9 failures', async () => {
   assert.equal(json.error.code, 'AUTH_RATE_LIMITED');
 });
 
+test('x-forwarded-for is ignored without TRUST_PROXY (socket IP governs)', async () => {
+  // 未配置 TRUST_PROXY 时 XFF 不可信：锁定键必须来自 env.__clientIp（socket 地址），
+  // 攻击者轮换 XFF 也无法拆散失败计数（9 次后仍锁定）。
+  const { app: appNoProxy, close: closeNoProxy } = await createTestApp({ env: { TRUST_PROXY: '' } });
+  try {
+    const attempt = (xff) =>
+      appNoProxy.request(
+        '/api/auth/login',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-forwarded-for': xff },
+          body: JSON.stringify({ password: 'bad', duration: '4h' }),
+        },
+        { __clientIp: '198.51.100.7' },
+      );
+    for (let i = 0; i < 9; i += 1) {
+      const res = await attempt(i % 2 === 0 ? '203.0.113.1' : '203.0.113.2');
+      assert.equal(res.status, 401);
+    }
+    const locked = await attempt('203.0.113.99');
+    assert.equal(locked.status, 429);
+  } finally {
+    closeNoProxy();
+  }
+});
+
 test('response carries x-trace-id header', async () => {
   const res = await app.request('/api/health');
   assert.ok(res.headers.get('x-trace-id'));

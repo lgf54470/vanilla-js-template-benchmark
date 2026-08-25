@@ -42,11 +42,22 @@ import { createErrorLocalizer } from './core/i18n/index.js';
 /** 登录/健康检查等公开路径（新增公开接口必须在此登记并说明原因）。 */
 const PUBLIC_PATHS = ['/api/auth/login', '/api/health', '/api/settings/public'];
 
-/** 请求来源 IP：X-Forwarded-For > env.__clientIp（node 适配器注入）> unknown。 */
-function clientIp(c) {
-  const fwd = c.req.header('x-forwarded-for');
-  if (fwd) return fwd.split(',')[0].trim();
-  return c.env?.__clientIp ?? 'unknown';
+/**
+ * 请求来源 IP（docs/security/audit-2026-08-25.md S-02）。
+ * 默认只信任传输层 socket 地址（env.__clientIp，由 node 入口注入）；
+ * 仅当显式配置 TRUST_PROXY=true（服务位于可信反向代理之后）才解析 X-Forwarded-For，
+ * 否则客户端可任意伪造该头绕过暴力破解防护的按 IP 锁定。
+ */
+function createClientIp(readEnvFn) {
+  return (c) => {
+    const envObj = readEnvFn();
+    const trustProxy = envObj.TRUST_PROXY === 'true' || envObj.TRUST_PROXY === '1';
+    if (trustProxy) {
+      const fwd = c.req.header('x-forwarded-for');
+      if (fwd) return fwd.split(',')[0].trim();
+    }
+    return c.env?.__clientIp ?? 'unknown';
+  };
 }
 
 /**
@@ -113,7 +124,7 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
     logger: log,
     localizeError: localizer.localizeError,
     resolveLocale: localizer.resolveLocale,
-    clientIp,
+    clientIp: createClientIp(readEnvFn),
   });
 
   const authMiddleware = createAuthMiddleware({

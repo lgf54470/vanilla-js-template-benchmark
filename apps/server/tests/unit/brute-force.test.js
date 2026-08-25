@@ -61,3 +61,55 @@ test('ips are isolated', () => {
   assert.equal(guard.isLocked('a'), true);
   assert.equal(guard.isLocked('b'), false);
 });
+
+test('entries idle beyond entryTtlMs are pruned', () => {
+  const nowRef = { now: 0 };
+  const guard = makeGuard(nowRef);
+  guard.registerFailure('a');
+  guard.registerFailure('b');
+  assert.equal(guard.size, 2);
+  // 1 小时后仍闲置：下次操作时全部清理
+  nowRef.now = 60 * 60 * 1000 + 1;
+  guard.registerFailure('c');
+  assert.equal(guard.size, 1);
+});
+
+test('locked entries are pruned after lock expires and idle', () => {
+  const nowRef = { now: 0 };
+  const guard = makeGuard(nowRef);
+  for (let i = 1; i <= 5; i += 1) guard.registerFailure('a');
+  assert.equal(guard.isLocked('a'), true);
+  // 锁定过期且闲置：prune 应删除
+  nowRef.now = 60 * 60 * 1000 + 1;
+  guard.registerFailure('b');
+  assert.equal(guard.size, 1);
+  assert.equal(guard.isLocked('a'), false);
+});
+
+test('capacity cap evicts oldest entries (anti memory-DoS)', () => {
+  const nowRef = { now: 0 };
+  const guard = new BruteForceGuard({ maxFailures: 9, maxEntries: 3, now: () => nowRef.now });
+  guard.registerFailure('a');
+  nowRef.now += 1;
+  guard.registerFailure('b');
+  nowRef.now += 1;
+  guard.registerFailure('c');
+  assert.equal(guard.size, 3);
+  // 超限后逐出最久未见的 a
+  nowRef.now += 1;
+  guard.registerFailure('d');
+  assert.equal(guard.size, 3);
+  assert.equal(guard.isLocked('a'), false);
+  assert.equal(guard.isLocked('d'), false);
+  // a 的计数已被逐出，需要重新累积
+  for (let i = 1; i <= 8; i += 1) guard.registerFailure('a');
+  assert.equal(guard.isLocked('a'), false);
+  guard.registerFailure('a');
+  assert.equal(guard.isLocked('a'), true);
+});
+
+test('maxEntries=0 keeps unlimited entries (backward compat)', () => {
+  const guard = new BruteForceGuard({ maxFailures: 5, maxEntries: 0 });
+  for (let i = 0; i < 100; i += 1) guard.registerFailure(`ip-${i}`);
+  assert.equal(guard.size, 100);
+});

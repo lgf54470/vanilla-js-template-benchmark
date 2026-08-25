@@ -12,7 +12,7 @@ export const TEST_PASSWORD = 'admin123';
 export const TOKEN_SECRET = 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=';
 export const ENCRYPTION_KEY = 'YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXoxMjM0NTY=';
 
-export async function createTestApp() {
+export async function createTestApp({ env: envOverrides = {} } = {}) {
   const db = new SqliteAdapter(':memory:');
   await applyMigrations(db, { logger: createNullLogger() });
   // AUTH_PASSWORD_HASH 留空 → app.js 在内存生成 admin123 哈希
@@ -27,7 +27,10 @@ export async function createTestApp() {
       DEFAULT_LOCALE: 'zh-CN',
       AUTH_TOKEN_SECRET: TOKEN_SECRET,
       APP_ENCRYPTION_KEY: ENCRYPTION_KEY,
+      // 测试默认走“可信代理”路径：集成测试用 X-Forwarded-For 模拟来源 IP
+      TRUST_PROXY: 'true',
       // AUTH_PASSWORD_HASH 留空 → app.js 在内存生成 admin 哈希
+      ...envOverrides,
     },
     logger: createNullLogger(),
   });
