@@ -60,6 +60,12 @@ export function createRouter({ moduleRegistry, container, logger, getContext }) 
     active = null;
   }
 
+  /** 依据当前激活子路由重设页面标题（语言切换后调用）。 */
+  function applyTitle() {
+    const key = active?.child?.labelKey;
+    document.title = key ? (active.ctx?.i18n?.t?.(key) ?? '') : '';
+  }
+
   async function mountPath(pathname) {
     await unmountActive();
     const resolved = resolve(pathname);
@@ -77,8 +83,8 @@ export function createRouter({ moduleRegistry, container, logger, getContext }) 
         navigate: (p) => navigate(p),
       };
       const cleanup = await mod.mount(container, ctx);
-      active = { module: route.module, child: route.child, cleanup };
-      document.title = route.child.labelKey ? (ctx.i18n?.t?.(route.child.labelKey) ?? '') : '';
+      active = { module: route.module, child: route.child, cleanup, ctx };
+      applyTitle();
       getContext().eventBus?.emit('route:changed', { path: pathname, module: route.module.id });
     } catch (err) {
       logger?.error('module mount failed', err, { module: route.module.id });
@@ -104,5 +110,5 @@ export function createRouter({ moduleRegistry, container, logger, getContext }) 
     mountPath(initialPath ?? location.pathname);
   }
 
-  return { navigate, start, resolve, routes };
+  return { navigate, start, resolve, routes, refreshTitle: applyTitle };
 }

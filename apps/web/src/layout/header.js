@@ -13,31 +13,36 @@ export function renderHeader({ ctx, onMenu, titleEl }) {
   const menuBtn = h('button', {
     class: 'header__menu-btn',
     type: 'button',
-    'aria-label': t('layout.menu'),
     onClick: () => onMenu(),
   }, icon('menu'));
 
   const themeSwitch = document.createElement('fb-theme-switch');
-  themeSwitch.labels = { system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') };
   themeSwitch.setAttribute('value', theme.getPref());
   themeSwitch.addEventListener('change', (e) => {
     theme.setPref(e.detail.value);
   });
 
   const avatar = document.createElement('fb-avatar');
-  avatar.setAttribute('name', ctx.profileName?.() ?? '');
   avatar.setAttribute('size', 'sm');
 
   const logoutBtn = h('button', {
     class: 'header__icon-btn',
     type: 'button',
-    title: t('common.logout'),
-    'aria-label': t('common.logout'),
     onClick: () => apiClient.logout(),
   }, icon('log-out'));
+
+  /** 语言切换后刷新全部文案（i18n:locale-changed 订阅）。 */
+  function applyLabels() {
+    menuBtn.setAttribute('aria-label', t('layout.menu'));
+    themeSwitch.labels = { system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') };
+    logoutBtn.setAttribute('title', t('common.logout'));
+    logoutBtn.setAttribute('aria-label', t('common.logout'));
+    avatar.setAttribute('name', ctx.profileName?.() ?? '');
+  }
+  applyLabels();
 
   const actions = h('div', { class: 'header__actions' }, [themeSwitch, avatar, logoutBtn]);
 
   const header = h('header', { class: 'app-shell__header' }, [menuBtn, h('h1', { class: 'header__title' }, titleEl), actions]);
-  return header;
+  return { el: header, refreshLabels: applyLabels };
 }

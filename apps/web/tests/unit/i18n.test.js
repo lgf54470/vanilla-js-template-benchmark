@@ -55,6 +55,19 @@ test('模块语言文件加载后嵌套到模块名下（t 用 notes.menu.title 
   assert.equal(i18n.t('common.save'), '保存');
 });
 
+test('setLocale 广播 i18n:locale-changed 事件（含新旧语言）', async () => {
+  const emitted = [];
+  const eventBus = { emit: (name, payload) => emitted.push({ name, payload }) };
+  const i18n = makeI18n({ defaultLocale: 'zh-CN', eventBus });
+  await i18n.loadLocale('zh-CN');
+  await i18n.setLocale('en');
+  assert.equal(emitted.length, 1);
+  assert.equal(emitted[0].name, 'i18n:locale-changed');
+  assert.equal(emitted[0].payload.locale, 'en');
+  assert.equal(emitted[0].payload.previous, 'zh-CN');
+  assert.equal(i18n.t('common.save'), 'Save');
+});
+
 test('locale getter 返回当前语言', async () => {
   const i18n = makeI18n({ defaultLocale: 'en' });
   await i18n.loadLocale('en');

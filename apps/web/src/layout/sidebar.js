@@ -73,6 +73,11 @@ export function renderSidebar({ moduleRegistry, ctx, onNavigate, titleEl }) {
   return {
     el: h('div', { class: 'sidebar-root' }, [aside, drawerOverlay]),
     refreshActive,
+    /** 语言切换后重建菜单文案（i18n:locale-changed 订阅）。 */
+    refreshLabels() {
+      buildNav();
+      refreshActive();
+    },
     toggleDrawer() {
       const isOpen = aside.classList.toggle('app-shell__sidebar--open');
       drawerOverlay.hidden = !isOpen;

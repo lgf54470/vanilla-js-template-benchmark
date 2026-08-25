@@ -10,11 +10,12 @@
  * 注入 loader 便于单元测试。
  */
 
-export function createI18n({ defaultLocale = 'zh-CN', baseUrl = '', logger, loader } = {}) {
+export function createI18n({ defaultLocale = 'zh-CN', baseUrl = '', logger, loader, eventBus } = {}) {
   let locale = defaultLocale;
   const coreMessages = new Map(); // locale -> object
   const moduleMessages = new Map(); // `${moduleId}:${locale}` -> object
   const warned = new Set();
+  const bus = eventBus ?? { emit: () => {} };
 
   /** 默认 loader：相对当前文件解析并 fetch JSON。 */
   const defaultLoader = async (url) => {
@@ -76,12 +77,15 @@ export function createI18n({ defaultLocale = 'zh-CN', baseUrl = '', logger, load
       return moduleMessages.get(key);
     },
 
-    /** 切换语言：加载 + 更新 <html lang> + 通知调用方重渲染。 */
+    /**
+     * 切换语言：加载 + 更新 <html lang> + 广播 i18n:locale-changed（ARCHITECTURE.md § 5.6）。
+     * 由 layout 与各模块订阅并决定是否重渲染（非 DOM 环境仅广播事件）。
+     */
     async setLocale(l) {
       const prev = locale;
       await this.loadLocale(l);
-      document.documentElement.lang = l;
-      this.onChange?.({ locale: l, previous: prev });
+      if (typeof document !== 'undefined') document.documentElement.lang = l;
+      bus.emit('i18n:locale-changed', { locale: l, previous: prev });
       return l;
     },
 

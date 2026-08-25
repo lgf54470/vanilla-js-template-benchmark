@@ -25,7 +25,7 @@ await Promise.all([
 const logger = createLogger({ app: 'web', module: 'main' });
 const store = createStore();
 const eventBus = createEventBus();
-const i18n = createI18n({ defaultLocale: document.documentElement.lang || 'zh-CN', logger });
+const i18n = createI18n({ defaultLocale: document.documentElement.lang || 'zh-CN', logger, eventBus });
 const theme = createTheme({ eventBus, logger });
 const apiClient = createApiClient({ eventBus, logger });
 

@@ -31,12 +31,21 @@ export class AppShell {
     await loadStylesheet(new URL('./app-shell.css', import.meta.url).href);
     this.cleanups.push(this.ctx.eventBus.on('auth:session-expired', () => this.showLogin()));
     this.cleanups.push(this.ctx.eventBus.on('auth:logged-in', () => this.showApp()));
+    // 语言切换后刷新侧边栏/顶栏文案与页面标题（ARCHITECTURE.md § 5.6）
+    this.cleanups.push(this.ctx.eventBus.on('i18n:locale-changed', () => this.onLocaleChanged()));
 
     if (this.ctx.apiClient.getSession()) {
       await this.showApp();
     } else {
       this.showLogin();
     }
+  }
+
+  /** i18n:locale-changed 处理：重建已渲染文案，不重挂当前模块（避免丢失表单状态）。 */
+  onLocaleChanged() {
+    this.sidebar?.refreshLabels();
+    this.header?.refreshLabels();
+    this.router?.refreshTitle();
   }
 
   async showApp() {
@@ -57,10 +66,11 @@ export class AppShell {
     const sidebar = renderSidebar({ moduleRegistry: this.ctx.moduleRegistry, ctx: this.ctx, onNavigate: (p) => this.router?.navigate(p), titleEl: headerTitle });
     const header = renderHeader({ ctx: this.ctx, onMenu: () => sidebar.toggleDrawer(), titleEl: headerTitle });
 
-    const shell = h('div', { class: 'app-shell' }, [sidebar.el, header, main]);
+    const shell = h('div', { class: 'app-shell' }, [sidebar.el, header.el, main]);
     this.root.replaceChildren(shell);
     this.mainSlot = main;
     this.sidebar = sidebar;
+    this.header = header;
 
     const getContext = () => ({
       ...this.ctx,
