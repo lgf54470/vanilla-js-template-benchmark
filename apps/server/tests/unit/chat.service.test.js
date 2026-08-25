@@ -16,9 +16,10 @@ test('createConversation persists and lists', async () => {
   const conv = await service.createConversation({ title: '闲聊' });
   assert.ok(conv.id);
   const list = await service.listConversations();
-  assert.equal(list.length, 1);
-  assert.equal(list[0].title, '闲聊');
-  assert.equal(list[0].message_count, 0);
+  assert.equal(list.items.length, 1);
+  assert.equal(list.items[0].title, '闲聊');
+  assert.equal(list.items[0].messageCount, 0);
+  assert.equal(list.nextCursor, null);
 });
 
 test('createConversation rejects empty title', async () => {

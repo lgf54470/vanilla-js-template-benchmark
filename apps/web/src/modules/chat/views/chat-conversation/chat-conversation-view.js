@@ -16,17 +16,27 @@ class ChatConversationView extends BaseComponent {
   connectedCallback() {
     super.connectedCallback();
     this.bindSlice(this.store, this.slice);
+    this.loadingMore = false;
     this.loadConversations();
   }
 
-  async loadConversations() {
+  async loadConversations({ reset = true } = {}) {
     try {
-      const conversations = await this.api.listConversations();
-      this.store.setSlice(this.slice, { conversations });
+      const slice = this.store.getSlice(this.slice);
+      const { items, nextCursor } = await this.api.listConversations({
+        cursor: reset ? null : slice.nextCursor,
+      });
+      this.store.setSlice(this.slice, {
+        conversations: reset ? items : [...slice.conversations, ...items],
+        nextCursor,
+        error: null,
+      });
       // 默认打开第一个会话
-      const { activeConversation } = this.store.getSlice(this.slice);
-      if (!activeConversation && conversations.length > 0) {
-        await this.openConversation(conversations[0].id);
+      if (reset) {
+        const { activeConversation } = this.store.getSlice(this.slice);
+        if (!activeConversation && items.length > 0) {
+          await this.openConversation(items[0].id);
+        }
       }
     } catch (err) {
       this.store.setSlice(this.slice, { error: err.message });
@@ -96,11 +106,20 @@ class ChatConversationView extends BaseComponent {
 
   async refreshConversationList() {
     try {
-      const conversations = await this.api.listConversations();
-      this.store.setSlice(this.slice, { conversations });
-      this.render();
+      const { items, nextCursor } = await this.api.listConversations();
+      this.store.setSlice(this.slice, { conversations: items, nextCursor });
     } catch (err) {
       this.logger.warn('chat conversations refresh failed', { message: err.message });
+    }
+  }
+
+  async loadMoreConversations() {
+    if (this.loadingMore) return;
+    this.loadingMore = true;
+    try {
+      await this.loadConversations({ reset: false });
+    } finally {
+      this.loadingMore = false;
     }
   }
 
@@ -133,7 +152,7 @@ class ChatConversationView extends BaseComponent {
 
   render() {
     const t = this.t;
-    const { conversations, activeConversation, loading, sending, error } = this.store.getSlice(this.slice);
+    const { conversations, nextCursor, activeConversation, loading, sending, error } = this.store.getSlice(this.slice);
 
     this.replaceChildren(h('div', { class: 'chat-view' }, [
       // 左侧：会话列表
@@ -161,7 +180,8 @@ class ChatConversationView extends BaseComponent {
         ]),
         conversations.length === 0 && !loading
           ? h('p', { class: 'text-muted text-sm chat-view__list-empty' }, t('chat.list.empty'))
-          : h('ul', { class: 'chat-conv-list' }, conversations.map((conv) =>
+          : [
+            h('ul', { class: 'chat-conv-list' }, conversations.map((conv) =>
               h('li', {}, [
                 h('button', {
                   class: ['chat-conv', activeConversation?.id === conv.id ? 'chat-conv--active' : ''].join(' '),
@@ -187,6 +207,17 @@ class ChatConversationView extends BaseComponent {
                 ]),
               ]),
             )),
+            nextCursor
+              ? h('div', { class: 'chat-view__list-footer' }, [
+                h('button', {
+                  class: 'fb-btn fb-btn--outline fb-btn--sm',
+                  type: 'button',
+                  disabled: this.loadingMore,
+                  onClick: () => this.loadMoreConversations(),
+                }, this.loadingMore ? t('common.loading') : t('chat.list.loadMore')),
+              ])
+              : null,
+          ],
       ]),
 
       // 右侧：消息线程

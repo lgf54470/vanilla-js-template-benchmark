@@ -10,7 +10,8 @@
     "newPlaceholder": "Conversation title",
     "empty": "No conversations yet",
     "noMessages": "No messages",
-    "createTitleRequired": "Please enter a conversation title"
+    "createTitleRequired": "Please enter a conversation title",
+    "loadMore": "Load more"
   },
   "thread": {
     "empty": "Select or create a conversation to start chatting",

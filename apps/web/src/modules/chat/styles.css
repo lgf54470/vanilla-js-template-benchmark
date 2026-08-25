@@ -42,6 +42,11 @@
   min-width: 0;
 }
 
+.chat-view__list-footer {
+  padding: var(--space-2) 0;
+  text-align: center;
+}
+
 .chat-view__list-empty {
   text-align: center;
   padding: var(--space-4) 0;

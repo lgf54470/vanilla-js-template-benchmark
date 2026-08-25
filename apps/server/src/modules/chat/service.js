@@ -27,8 +27,22 @@ function replyFor(userContent) {
 
 export function createChatService({ repository, logger }) {
   return {
-    async listConversations() {
-      return repository.listConversations();
+    /** 游标分页会话列表。cursor 为路由层解码后的 [updatedAt, id] 数组或 null。 */
+    async listConversations({ cursor = null, limit = 50 } = {}) {
+      const rows = await repository.listConversations({ cursor, limit });
+      const hasMore = rows.length > limit;
+      const items = (hasMore ? rows.slice(0, limit) : rows).map((r) => ({
+        id: r.id,
+        title: r.title,
+        createdAt: Number(r.created_at),
+        updatedAt: Number(r.updated_at),
+        messageCount: Number(r.message_count),
+        lastMessage: r.last_message,
+        lastRole: r.last_role,
+      }));
+      const last = items[items.length - 1];
+      const nextCursor = hasMore && last ? [last.updatedAt, last.id] : null;
+      return { items, nextCursor };
     },
 
     async createConversation({ title }, { traceId } = {}) {

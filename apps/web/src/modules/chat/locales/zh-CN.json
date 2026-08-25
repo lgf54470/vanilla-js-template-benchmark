@@ -10,7 +10,8 @@
     "newPlaceholder": "会话标题",
     "empty": "还没有会话",
     "noMessages": "暂无消息",
-    "createTitleRequired": "请输入会话标题"
+    "createTitleRequired": "请输入会话标题",
+    "loadMore": "加载更多"
   },
   "thread": {
     "empty": "选择或新建一个会话开始对话",

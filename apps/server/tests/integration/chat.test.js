@@ -19,8 +19,8 @@ test('conversation lifecycle', async () => {
   const id = created.json.data.id;
 
   const list = await authed(app, '/api/chat/conversations', { token });
-  assert.equal(list.json.data.length, 1);
-  assert.equal(list.json.data[0].message_count, 0);
+  assert.equal(list.json.data.items.length, 1);
+  assert.equal(list.json.data.items[0].messageCount, 0);
 
   const detail = await authed(app, `/api/chat/conversations/${id}`, { token });
   assert.equal(detail.json.data.title, '讨论');
@@ -42,7 +42,24 @@ test('sendMessage returns user + assistant messages', async () => {
   assert.ok(sent.json.data.assistantMessage.content.includes('在吗'));
 
   const list = await authed(app, '/api/chat/conversations', { token });
-  assert.equal(list.json.data[0].message_count, 2);
+  assert.equal(list.json.data.items[0].messageCount, 2);
+  assert.equal(list.json.data.items[0].lastMessage.includes('在吗'), true);
+  assert.equal(list.json.data.items[0].lastRole, 'assistant');
+});
+
+test('conversation list is cursor paginated', async () => {
+  for (let i = 0; i < 3; i += 1) {
+    await authed(app, '/api/chat/conversations', { token, method: 'POST', body: { title: `c${i}` } });
+  }
+  const page1 = await authed(app, '/api/chat/conversations?limit=2', { token });
+  assert.equal(page1.json.data.items.length, 2);
+  assert.ok(page1.json.data.nextCursor);
+  const page2 = await authed(app, `/api/chat/conversations?limit=2&cursor=${page1.json.data.nextCursor}`, { token });
+  assert.equal(page2.json.data.items.length, 1);
+  assert.equal(page2.json.data.nextCursor, null);
+  // 两页无重叠
+  const ids = [...page1.json.data.items, ...page2.json.data.items].map((i) => i.id);
+  assert.equal(new Set(ids).size, 3);
 });
 
 test('message to missing conversation returns 404', async () => {

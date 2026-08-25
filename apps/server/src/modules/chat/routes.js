@@ -4,14 +4,23 @@
 
 import { Hono } from 'hono';
 import { ok } from '../../core/http/response.js';
-import { readBody, requiredString } from '../../core/http/validate.js';
+import {
+  readBody,
+  requiredString,
+  optionalPositiveInt,
+  encodeCursor,
+  decodeCursor,
+} from '../../core/http/validate.js';
 
 export function createChatRoutes({ service, logger }) {
   const app = new Hono();
 
-  // 会话列表
+  // 会话列表（游标分页）
   app.get('/conversations', async (c) => {
-    return ok(c, await service.listConversations());
+    const cursor = decodeCursor(c.req.query('cursor'));
+    const limit = optionalPositiveInt(c.req.query('limit'), 'limit', { fallback: 50, max: 100 });
+    const { items, nextCursor } = await service.listConversations({ cursor, limit });
+    return ok(c, { items, nextCursor: nextCursor ? encodeCursor(nextCursor) : null });
   });
 
   // 新建会话

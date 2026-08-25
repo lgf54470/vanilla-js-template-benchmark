@@ -3,8 +3,10 @@
  */
 export function createChatApi(apiClient) {
   return {
-    listConversations() {
-      return apiClient.get('/api/chat/conversations');
+    listConversations({ cursor = null, limit = 50 } = {}) {
+      const params = new URLSearchParams({ limit: String(limit) });
+      if (cursor) params.set('cursor', cursor);
+      return apiClient.get(`/api/chat/conversations?${params.toString()}`);
     },
 
     createConversation(title) {
