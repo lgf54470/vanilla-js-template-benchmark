@@ -7,16 +7,21 @@
  */
 
 const cache = new Map();
+const pending = new Map();
 const head = () => document.head;
 
 /**
  * 加载样式表（同 URL 只注入一次）。
+ * 缓存仅在 onload 后写入；在加载完成前再次调用同一 URL 会并发注入重复 <link>
+ * （实测路由重挂载时 styles.css 出现两份）。用 pending Promise 去重：
+ * 加载中再次调用直接复用同一个 Promise，杜绝重复 <link>。
  * @param {string} url
  * @returns {Promise<HTMLLinkElement>}
  */
 export function loadStylesheet(url) {
   if (cache.has(url)) return Promise.resolve(cache.get(url));
-  return new Promise((resolve, reject) => {
+  if (pending.has(url)) return pending.get(url);
+  const promise = new Promise((resolve, reject) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = url;
@@ -27,6 +32,9 @@ export function loadStylesheet(url) {
     link.onerror = () => reject(new Error(`failed to load stylesheet: ${url}`));
     head().appendChild(link);
   });
+  pending.set(url, promise);
+  promise.finally(() => pending.delete(url));
+  return promise;
 }
 
 /**

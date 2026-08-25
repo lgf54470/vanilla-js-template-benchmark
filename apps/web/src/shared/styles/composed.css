@@ -1,5 +1,7 @@
-/* 包进 @layer old（最低优先级）：旧样式不得覆盖设计系统（app.css）的 layer 规则，见 shared/styles/layer-order.css 注释 */
-@layer old {
+/* 包进 @layer components（base 之后、utilities 之前）：组件类须压过 app.css @layer base 的
+   element reset（如 `*,:before,:after{padding:0}` 会清掉 .fb-dialog__header 的 padding），
+   又不得高于 utilities，见 shared/styles/layer-order.css 注释 */
+@layer components {
 /**
  * composed.css —— 复合控件样式（Dialog/Toast/Tabs/Table/Segmented/Card/EmptyState 等）。
  */
@@ -279,5 +281,94 @@
 @keyframes fb-pop-in {
   from { opacity: 0; transform: translateY(var(--space-2)) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+}
+
+/* ===== SearchInput（搜索框，移植自参考项目 core/search-input.js） =====
+ * 注意：放 @layer components（位于 base 之后、utilities 之前），不能放回 @layer old ——
+ * app.css 的 @layer base 有 `input{font:inherit}` 与 `*,:before,:after{padding:0}` 等
+ * reset，按层序会压过 old 里的组件样式（实测搜索框 padding/边框/字号被清空、
+ * 图标与占位文字重叠）。components 层高于 base 的 reset，又不高于 utilities。 */
+@layer components {
+.ui-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ui-search-ic {
+  position: absolute;
+  inset-inline-start: 0.5625rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+.ui-search-ic svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.ui-search-input {
+  width: 100%;
+  height: 2rem;
+  box-sizing: border-box;
+  border: 1px solid var(--input);
+  border-radius: calc(var(--radius) * 0.8);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0 1.875rem;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  outline: none;
+}
+.ui-search-input:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px hsl(var(--color-ring) / 0.4);
+}
+.ui-search-clear {
+  position: absolute;
+  inset-inline-end: 0.375rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) * 100);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.ui-search-clear.is-show {
+  display: inline-flex;
+}
+.ui-search-clear:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.ui-search-clear svg {
+  width: 0.6875rem;
+  height: 0.6875rem;
+}
+/* 紧凑变体（过滤器弹层内搜索） */
+.ui-search.is-compact .ui-search-input {
+  height: 1.625rem;
+  border-radius: calc(var(--radius) * 0.7);
+  font-size: 0.75rem;
+  padding-inline-start: 1.5rem;
+}
+.ui-search.is-compact .ui-search-ic {
+  inset-inline-start: 0.4375rem;
+}
+.ui-search.is-compact .ui-search-ic svg {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 }

@@ -256,15 +256,41 @@ export class AppShell {
     const wasOpen = menu.classList.contains('open');
     this.closeDropdowns();
     if (wasOpen) return;
-    const rect = wrap.getBoundingClientRect();
-    if (rect.bottom > window.innerHeight * 0.7) {
+    const gap = 8; // 与触发器/视口的间距容差（px）
+    // 先临时显示菜单以测真实尺寸（hidden/absolute 时 getBoundingClientRect 拿不到宽高）
+    menu.style.visibility = 'hidden';
+    menu.classList.add('open');
+    const wrapRect = wrap.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    menu.classList.remove('open');
+    menu.style.visibility = '';
+    // 纵向翻转：上方空间不足（菜单比下方剩余空间高，或触发点在视口低处）→ 向上
+    const below = window.innerHeight - wrapRect.bottom - gap; // 触发器下方可用空间
+    const above = wrapRect.top - gap; // 触发器上方可用空间
+    const flipUp = wrapRect.bottom > window.innerHeight * 0.7 || below < 120;
+    if (flipUp) {
       menu.style.bottom = '100%';
       menu.style.top = 'auto';
       menu.style.marginBottom = '4px';
+      menu.style.marginTop = 'auto';
+      menu.style.maxHeight = `${Math.max(144, above)}px`;
     } else {
       menu.style.top = '100%';
       menu.style.bottom = 'auto';
       menu.style.marginTop = '4px';
+      menu.style.marginBottom = 'auto';
+      menu.style.maxHeight = `${Math.max(144, below)}px`;
+    }
+    // 横向防溢出：菜单默认左对齐 wrap 左缘；若右缘超出视口，则右对齐到 wrap 右缘并向左展开
+    // （右键/图标按钮位于工具栏最右，菜单应向左铺开，不能越过浏览器右边框）
+    if (wrapRect.left + menuRect.width > window.innerWidth - gap) {
+      menu.style.left = 'auto';
+      menu.style.right = '0';
+      menu.style.width = `${menuRect.width}px`;
+    } else {
+      menu.style.left = '';
+      menu.style.right = 'auto';
+      menu.style.width = '';
     }
     menu.classList.add('open');
     trigger.setAttribute('aria-expanded', 'true');

@@ -67,9 +67,16 @@ export function createStaticHandler({ root, maxAge = 0, csp = true, allowDotfile
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME[ext] ?? 'application/octet-stream';
     const isHtml = ext === '.html';
+    const isJs = ext === '.js' || ext === '.mjs';
+    // JS 模块一律 no-cache（先验后取）：修改后立即生效，避免浏览器持旧模块图导致
+    // "does not provide an export" 之类脏缓存报错（此前的 K from './index.js' 事件）。
+    // HTML 同 no-cache。其余静态资源（css/图片/字体）才走 maxAge（生产 /static/* 用 immutable）。
+    let cacheControl = isHtml || isJs
+      ? 'no-cache'
+      : maxAge > 0 ? `public, max-age=${maxAge}, immutable` : 'no-cache';
     const headers = {
       'content-type': contentType,
-      'cache-control': isHtml ? 'no-cache' : maxAge > 0 ? `public, max-age=${maxAge}, immutable` : 'no-cache',
+      'cache-control': cacheControl,
     };
     if (isHtml && csp) headers['content-security-policy'] = STRICT_CSP;
     headers['x-content-type-options'] = 'nosniff';

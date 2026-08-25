@@ -1,5 +1,6 @@
-/* 包进 @layer old（最低优先级）：旧样式不得覆盖设计系统（app.css）的 layer 规则，见 shared/styles/layer-order.css 注释 */
-@layer old {
+/* 包进 @layer components（base 之后、utilities 之前）：Shell 组件类须压过 app.css @layer base 的
+   element reset，又不得高于 utilities，见 shared/styles/layer-order.css 注释 */
+@layer components {
 /**
  * layout/shell.css —— App Shell 自定义样式（移植自 html-template 运行时注入的样式）。
  *

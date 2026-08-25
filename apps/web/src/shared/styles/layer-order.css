@@ -1,16 +1,38 @@
 /**
  * layer-order.css —— CSS @layer 顺序锚点（必须最先加载，先于 vendored app.css）。
  *
- * 背景：html-template 设计系统（app.css）的规则都在 @layer（properties/theme/base/
- * components/utilities）内；而本仓库既有的 tokens/base/utilities/primitives/composed/
- * layout/shell 样式为**非 layer** 规则。按 CSS Cascade 5，非 layer 的规则无条件优先于
- * 任意 layer 内的规则（与特异性无关）——这会让旧项目的 `* { margin: 0 }` 之类覆盖设计系统
- * 的 `.ms-auto` 等工具类（实测 header 右侧控件簇因此没被推到最右）。
+ * ## 背景
+ * html-template 设计系统（app.css）的规则分布在 @layer（properties/theme/base/
+ * components/utilities）内；本仓库既有样式最初是**非 layer** 规则。按 CSS Cascade 5，
+ * 非 layer 规则无条件优先于任意 layer 内规则（与特异性无关）——旧项目的 `* { margin: 0 }`
+ * 会覆盖设计系统的 `.ms-auto` 等工具类（实测 header 右侧控件簇因此没被推到最右）。
  *
- * 解法：这里先声明 `@layer old;` 把“旧样式”层固定在**最前**（最低优先级），
- * 然后 tokens/base/utilities/primitives/composed/layout/shell 的内容分别包进
- * `@layer old { ... }`。层序：old → properties → theme → base → components → utilities。
- * 设计系统胜出、旧模块专属类（.stat-card 等，设计系统没有同名规则）照常生效。
+ * ## 分层策略（2026-08 修订）
+ * 层序：`old → properties → theme → base → components → utilities`。
+ *
+ * - `@layer old`（最低优先级）：**只放必须让位于设计系统的 reset / 变量 / 旧工具类**：
+ *   `tokens.css`、`base.css`（`*{margin:0}`、`button{...}` 等 element reset）、
+ *   `utilities.css`（与 app.css 工具类同名的旧工具类，让设计系统同名类胜出）。
+ * - `@layer components`：**组件类**（`.fb-btn` / `.fb-dialog` / `.ui-search` /
+ *   `.app-shell__*` 等）。必须放在 base 之后：app.css 的 `@layer base` 有
+ *   `input{font:inherit}`、`*,:before,:after{padding:0}`、`button{background-color:#0000;
+ *   border-radius:0}` 等 reset——若组件类放在 old（低于 base），会被 reset 按层序清空
+ *   （实测：搜索框 padding/边框/字号被清、图标与文字重叠；notes 的「新建笔记」主按钮
+ *   背景透明无边框无圆角）。components 又不能高于 utilities，工具类仍需能覆盖组件。
+ *   归属文件：`primitives.css`、`composed.css`、`layout.css`、`layout/shell.css`。
+ * - `@layer properties/theme/base/components/utilities`：由 vendored app.css 声明，
+ *   本文件不重复声明（仅确保 old 排在它们之前）。
+ *
+ * ## 新增样式放哪（防再踩坑）
+ * - 新增**组件/模块私有类**（按钮、弹窗、搜索框、表格行等）→ 包进 `@layer components`
+ *   （模块私有样式亦可直接非 layer，如 `modules/<module>/styles.css`，非 layer 会压过一切——
+ *   需与设计系统工具类同名时才需包进组件层让工具类可覆盖）。
+ *   ⚠ 注释里禁止出现「星号紧接斜杠」的字符序列（那是块注释的结束符）：会提前闭合注释、
+ *   吞掉文件末尾的 `@layer old;`，导致 old 层退化为由后续 `@layer old{}` 块首次声明、
+ *   排到最高优先级（实测全站按钮背景/边框被清空）。引用含路径的示例时用
+ *   `modules/<module>/styles.css` 这类写法，避免出现该字符序列。
+ * - 新增 **reset / element 选择器 / 旧工具类** → 包进 `@layer old`。
+ * - 禁止再往 old 里塞组件类。
  *
  * 注意：@layer 的相对顺序由“首次出现”决定，因此本文件必须最先被引入。
  */

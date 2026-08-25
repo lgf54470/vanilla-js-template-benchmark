@@ -30,8 +30,23 @@
 .w-36{width:calc(var(--spacing) * 36)}
 .w-40{width:calc(var(--spacing) * 40)}
 .w-48{width:calc(var(--spacing) * 48)}
+.w-52{width:calc(var(--spacing) * 52)}
 .w-56{width:calc(var(--spacing) * 56)}
+.w-20{width:calc(var(--spacing) * 20)}
+.w-16{width:calc(var(--spacing) * 16)}
 .min-w-40{min-width:calc(var(--spacing) * 40)}
+.min-w-16{min-width:calc(var(--spacing) * 16)}
+.min-w-32{min-width:calc(var(--spacing) * 32)}
+/* Tailwind v4 的 !important 变体（ui.js 与模块的覆盖类）：
+   vendored app.css 未编译这些 ! 后缀类，导致 rounded-md! / text-destructive! 等失效
+   （批量栏按钮圆角为 0、删除行文字不变红的根因）。在此补齐（!important 变体）。 */
+.font-semibold\!{font-weight:var(--font-weight-semibold)!important}
+.justify-center\!{justify-content:center!important}
+.right-0\!{right:0!important}
+.rounded-full\!{border-radius:2147483647px!important}
+.rounded-md\!{border-radius:calc(var(--radius) * .8)!important}
+.size-3\!{width:calc(var(--spacing) * 3)!important;height:calc(var(--spacing) * 3)!important}
+.text-destructive\!{color:var(--destructive)!important}
 .leading-none{line-height:1}
 .overflow-x-auto{overflow-x:auto}
 .ps-1{padding-inline-start:calc(var(--spacing) * 1)}

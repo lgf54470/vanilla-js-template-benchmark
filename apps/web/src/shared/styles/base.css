@@ -20,6 +20,13 @@ html {
   text-size-adjust: 100%;
 }
 
+/* 挂载根节点撑满视口：vendored app.css 只给参考项目的 `#app` 设了 height:100% 而
+   本项目挂在 `#root` 下。缺这一条会让 shell 的 `h-full` 高度链断裂 —— 主内容区
+   随内容撑高、内部滚动失效，分页等底部内容溢出视口不可达（分页下拉因此被裁切）。 */
+#root {
+  height: 100%;
+}
+
 body {
   background-color: hsl(var(--color-background));
   color: hsl(var(--color-foreground));
