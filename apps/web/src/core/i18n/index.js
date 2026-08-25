@@ -91,12 +91,22 @@ export function createI18n({ defaultLocale = 'zh-CN', baseUrl = '', logger, load
       return l;
     },
 
-    /** 翻译。缺失时回退 key 并 warn 一次。 */
+    /**
+     * 翻译。缺失时回退 key 并 warn 一次。
+     * 词典解析严格限定当前语言：核心词典 + 当前语言的模块词典，再回退默认语言兜底。
+     * 移植自参考项目的 makeT(locale)：模块词典按 locale 过滤，避免跨语言串词
+     * （此前遍历所有已缓存语言导致切换语言后模块标签停留在旧语言）。
+     */
     t(key, params) {
-      const core = coreMessages.get(locale);
-      const modules = [...moduleMessages.values()];
+      const moduleDictsFor = (l) => [...moduleMessages.entries()]
+        .filter(([k]) => k.endsWith(`:${l}`))
+        .map(([, v]) => v);
+      const fallback = defaultLocale !== locale ? coreMessages.get(defaultLocale) : undefined;
       let value;
-      for (const messages of [core, ...modules]) {
+      for (const messages of [
+        coreMessages.get(locale), ...moduleDictsFor(locale),
+        fallback, ...(fallback ? moduleDictsFor(defaultLocale) : []),
+      ]) {
         value = lookup(messages, key);
         if (typeof value === 'string') break;
       }

@@ -15,7 +15,11 @@ function makeI18n(opts = {}) {
     const m = url.match(/\/(zh-CN|zh-TW|en)\.json$/);
     const key = m ? m[1] : 'zh-CN';
     if (url.includes('/modules/')) {
-      return { menu: { title: key === 'zh-CN' ? '笔记' : 'Notes' } };
+      return {
+        menu: {
+          title: key === 'zh-CN' ? '笔记' : key === 'zh-TW' ? '筆記' : 'Notes',
+        },
+      };
     }
     return coreMessages[key] ?? {};
   };
@@ -66,6 +70,23 @@ test('setLocale 广播 i18n:locale-changed 事件（含新旧语言）', async (
   assert.equal(emitted[0].payload.locale, 'en');
   assert.equal(emitted[0].payload.previous, 'zh-CN');
   assert.equal(i18n.t('common.save'), 'Save');
+});
+
+test('模块词典按语言隔离：切换语言后模块标签不再停留旧语言（回归）', async () => {
+  const i18n = makeI18n({ defaultLocale: 'zh-CN' });
+  await i18n.loadLocale('zh-CN');
+  // 先缓存 zh-CN 模块词典（启动时），再缓存 zh-TW（切换时）——插入顺序正是此前串词的根因
+  await i18n.loadModule('notes');
+  await i18n.loadModule('notes', 'zh-TW');
+  await i18n.setLocale('zh-TW');
+  assert.equal(i18n.t('notes.menu.title'), '筆記');
+  // 再切 en：即使 zh-CN 词典最先缓存，也必须返回 en 值
+  await i18n.loadModule('notes', 'en');
+  await i18n.setLocale('en');
+  assert.equal(i18n.t('notes.menu.title'), 'Notes');
+  // 切回 zh-TW 仍是 zh-TW 值
+  await i18n.setLocale('zh-TW');
+  assert.equal(i18n.t('notes.menu.title'), '筆記');
 });
 
 test('locale getter 返回当前语言', async () => {
