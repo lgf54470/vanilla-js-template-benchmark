@@ -29,6 +29,9 @@ function assertValidKey(key) {
 }
 
 export function createSettingsService({ repository, cache, logger, env }) {
+  /** 全量设置的缓存 key（getAllSettings 用）。 */
+  const ALL_KEY = '__all_settings__';
+
   /** 读取并解析一个 key（走缓存），返回 { key, value(已解析), isEncrypted, updatedAt } 或 null。 */
   async function getStored(key, { useCache = true } = {}) {
     if (useCache) {
@@ -64,8 +67,10 @@ export function createSettingsService({ repository, cache, logger, env }) {
       return stored?.value ?? null;
     },
 
-    /** 读取全部设置（含敏感项解密后的值）；对敏感项逐条审计。 */
+    /** 读取全部设置（含敏感项解密后的值；整表 TTL 缓存，写操作失效）。 */
     async getAllSettings() {
+      const cached = cache.get(ALL_KEY);
+      if (cached) return cached;
       const rows = await repository.getAll();
       const out = {};
       for (const row of rows) {
@@ -83,6 +88,7 @@ export function createSettingsService({ repository, cache, logger, env }) {
         }
         out[row.key] = { value, isEncrypted: Boolean(row.is_encrypted), updatedAt: row.updated_at };
       }
+      cache.set(ALL_KEY, out);
       return out;
     },
 
@@ -96,7 +102,8 @@ export function createSettingsService({ repository, cache, logger, env }) {
       const raw = typeof value === 'string' ? value : JSON.stringify(value);
       const { updatedAt } = await repository.set(key, raw, { isEncrypted });
       const result = { key, value, isEncrypted, updatedAt };
-      cache.set(key, result); // write-through
+      cache.set(key, result); // write-through（单 key 立即更新）
+      cache.delete(ALL_KEY); // 全量缓存整体失效，避免与单 key 不一致
       logger.info('setting updated', { key, isEncrypted });
       return result;
     },

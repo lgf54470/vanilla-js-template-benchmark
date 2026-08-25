@@ -84,6 +84,25 @@ test('write-through cache serves fresh value', async () => {
   assert.equal(cached.theme, 'light');
 });
 
+test('getAllSettings is cached and invalidated on write', async () => {
+  await service.setSetting('settings:display', { theme: 'light' });
+  const a = await service.getAllSettings();
+  assert.equal(a['settings:display'].value.theme, 'light');
+  // 绕过 service 直接改库：全量缓存未失效前仍返回旧值（TTL 语义）
+  repository.rows.set('settings:display', {
+    key: 'settings:display',
+    value: JSON.stringify({ theme: 'dark' }),
+    is_encrypted: 0,
+    updated_at: Date.now(),
+  });
+  const b = await service.getAllSettings();
+  assert.equal(b['settings:display'].value.theme, 'light');
+  // 经 service 写入 → 全量缓存失效 → 下次读取新值
+  await service.setSetting('settings:display', { theme: 'dark' });
+  const c = await service.getAllSettings();
+  assert.equal(c['settings:display'].value.theme, 'dark');
+});
+
 test('malformed keys are rejected on read and write', async () => {
   const bad = ['', 'no-colon', 'UPPER:case', 'settings:', ':name', 'settings:display:extra', '../etc/passwd'];
   for (const key of bad) {
