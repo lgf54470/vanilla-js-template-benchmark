@@ -88,18 +88,5 @@ export function createSettingsService({ repository, cache, logger, env }) {
       };
     },
 
-    /**
-     * 网关密码修改（仅限环境变量 AUTH_PASSWORD_HASH 模式）。
-     * 密码哈希不入库，修改请更新 .env / 部署平台环境变量后重启服务。
-     * 前端设置页安全卡片已移除，本接口保留仅因向后兼容。
-     */
-    async changePassword() {
-      throw new AppError('SETTINGS_PASSWORD_ENV_ONLY', {
-        status: 405,
-        details: {
-          hint: 'password hash is sourced from AUTH_PASSWORD_HASH environment variable only; update it and restart the server',
-        },
-      });
-    },
   };
 }

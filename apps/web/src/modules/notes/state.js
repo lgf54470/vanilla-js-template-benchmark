@@ -10,6 +10,5 @@ export function registerNotesState(store) {
     loading: false,
     error: null,
     tags: [],
-    tagMap: new Map(), // tagId -> { id, name, noteCount }
   });
 }

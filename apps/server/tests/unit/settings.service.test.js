@@ -83,11 +83,3 @@ test('write-through cache serves fresh value', async () => {
   const cached = await service.getSetting('settings:display');
   assert.equal(cached.theme, 'light');
 });
-
-test('changePassword rejects: password hash is env-only', async () => {
-  // 密码哈希不入库，changePassword 应返回 405
-  await assert.rejects(
-    service.changePassword({ currentPassword: 'x', newPassword: 'new-pass-1' }),
-    (err) => err.code === 'SETTINGS_PASSWORD_ENV_ONLY',
-  );
-});

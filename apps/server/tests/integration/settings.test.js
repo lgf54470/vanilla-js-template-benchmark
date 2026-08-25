@@ -65,13 +65,3 @@ test('missing setting returns 404', async () => {
   assert.equal(res.json.error.code, 'SETTINGS_NOT_FOUND');
 });
 
-test('change-password endpoint returns 405: password is env-only', async () => {
-  // 密码哈希不入库，changePassword 应返回 405 Method Not Allowed
-  const res = await authed(app, '/api/settings/auth/change-password', {
-    token,
-    method: 'POST',
-    body: { currentPassword: 'any', newPassword: 'new-pass-123' },
-  });
-  // 路由已移除（密码哈希仅来自环境变量），返回 404
-  assert.equal(res.status, 404);
-});

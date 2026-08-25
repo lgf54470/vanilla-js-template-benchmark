@@ -67,11 +67,6 @@ export const ERROR_MESSAGES = {
     'zh-TW': '設定項目不存在',
     en: 'Setting not found',
   },
-  SETTINGS_INVALID_PASSWORD: {
-    'zh-CN': '当前密码不正确',
-    'zh-TW': '目前密碼不正確',
-    en: 'Current password is incorrect',
-  },
   NOT_IMPLEMENTED: {
     'zh-CN': '当前平台暂不支持该操作',
     'zh-TW': '目前平台暫不支援此操作',
