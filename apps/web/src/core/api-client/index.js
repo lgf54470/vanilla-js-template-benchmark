@@ -6,14 +6,14 @@
  * - 统一错误归一化：非 2xx → 带 code/message/traceId 的 ApiError；
  * - 401 时广播 auth:session-expired（由 layout 监听跳登录页）；
  * - 会话存储策略（ARCHITECTURE.md § 6.4）：固定时长 → localStorage；
- *   'until-browser-close' → sessionStorage（关浏览器即失效）。
+ *   'browser'（直到下次打开）→ sessionStorage（关浏览器即失效）。
  *
  * 模块代码禁止直接读写 localStorage/sessionStorage（边界检查拦截），
  * 一切会话操作都经由本文件。
  */
 
 const SESSION_KEY = 'auth.session';
-const UNTIL_BROWSER_CLOSE = 'until-browser-close';
+const UNTIL_BROWSER_CLOSE = 'browser';
 
 /** GET 响应缓存默认 TTL 与上限（stale-while-revalidate，见 request()）。 */
 const GET_CACHE_TTL_MS = 30_000;
@@ -258,6 +258,6 @@ export function createApiClient({ baseUrl = '', storage, eventBus, logger, fetch
     get: (path, opts) => request(path, { ...opts, method: 'GET', retries: 2 }),
     post: (path, body, opts) => request(path, { ...opts, method: 'POST', body }),
     put: (path, body, opts) => request(path, { ...opts, method: 'PUT', body }),
-    del: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
+    del: (path, body, opts) => request(path, { ...opts, method: 'DELETE', body }),
   };
 }

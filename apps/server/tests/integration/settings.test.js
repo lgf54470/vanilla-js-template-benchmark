@@ -76,3 +76,115 @@ test('malformed setting key is rejected with 400', async () => {
   assert.equal(dotPut.status, 400);
 });
 
+test('batch PUT writes multiple keys and GET returns them', async () => {
+  const put = await authed(app, '/api/settings', {
+    token,
+    method: 'PUT',
+    body: { settings: { 'settings:display': JSON.stringify({ theme: 'dark' }), 'settings:profile': JSON.stringify({ name: '李四' }) } },
+  });
+  assert.equal(put.status, 200);
+  assert.equal(put.json.data.written, 2);
+  const all = await authed(app, '/api/settings', { token });
+  assert.equal(all.status, 200);
+  assert.equal(JSON.parse(all.json.data['settings:display']).theme, 'dark');
+  assert.equal(JSON.parse(all.json.data['settings:profile']).name, '李四');
+  // 敏感 key 落库为密文
+  const row = await db.query('SELECT is_encrypted FROM app_settings WHERE key = ?', ['settings:profile']);
+  assert.equal(row[0].is_encrypted, 1);
+});
+
+test('batch PUT rejects non-object settings body with 400', async () => {
+  for (const bad of [{ settings: 'x' }, { settings: ['a'] }, {}]) {
+    const res = await authed(app, '/api/settings', { token, method: 'PUT', body: bad });
+    assert.equal(res.status, 400, JSON.stringify(bad));
+    assert.equal(res.json.error.code, 'VALIDATION_ERROR');
+  }
+});
+
+test('workspace-scoped GET/PUT isolate data per workspace', async () => {
+  // 写 ws-a 专属键
+  const putA = await authed(app, '/api/settings?workspace=ws-a', {
+    token,
+    method: 'PUT',
+    body: { settings: { 'settings:display': JSON.stringify({ theme: 'dark', note: 'A' }) } },
+  });
+  assert.equal(putA.status, 200);
+  // 默认工作空间看不到 ws-a 的数据
+  const def = await authed(app, '/api/settings', { token });
+  const defDisplay = def.json.data['settings:display']
+    ? JSON.parse(def.json.data['settings:display']) : null;
+  assert.equal(defDisplay?.note, undefined);
+  // ws-a 能读到自己的数据
+  const getA = await authed(app, '/api/settings?workspace=ws-a', { token });
+  assert.equal(JSON.parse(getA.json.data['settings:display']).note, 'A');
+  // 落库归属正确
+  const row = await db.query('SELECT workspace_id FROM app_settings WHERE key = ?', ['settings:display']);
+  assert.ok(row.some((r) => r.workspace_id === 'ws-a'));
+});
+
+test('global registry keys always land in global scope', async () => {
+  await authed(app, '/api/settings?workspace=ws-a', {
+    token,
+    method: 'PUT',
+    body: { settings: { 'settings:workspaces': JSON.stringify([{ id: 'ws-a' }]), 'settings:activeWorkspace': 'ws-a' } },
+  });
+  // 全局键不受 workspace 参数影响：两个作用域读到的注册表一致
+  const def = await authed(app, '/api/settings', { token });
+  const a = await authed(app, '/api/settings?workspace=ws-a', { token });
+  assert.equal(def.json.data['settings:activeWorkspace'], 'ws-a');
+  assert.equal(a.json.data['settings:activeWorkspace'], 'ws-a');
+  const rows = await db.query("SELECT workspace_id FROM app_settings WHERE key = 'settings:workspaces'");
+  assert.ok(rows.every((r) => r.workspace_id === 'global'));
+});
+
+test('batch DELETE removes keys in the target workspace only', async () => {
+  await authed(app, '/api/settings?workspace=ws-b', {
+    token,
+    method: 'PUT',
+    body: { settings: { 'settings:display': JSON.stringify({ theme: 'dark' }), 'settings:notifications': JSON.stringify({ mobile: true }) } },
+  });
+  const del = await authed(app, '/api/settings?workspace=ws-b', {
+    token,
+    method: 'DELETE',
+    body: { keys: ['settings:display'] },
+  });
+  assert.equal(del.status, 200);
+  assert.equal(del.json.data.removed, 1);
+  const left = await authed(app, '/api/settings?workspace=ws-b', { token });
+  assert.equal(left.json.data['settings:display'], undefined);
+  assert.equal(JSON.parse(left.json.data['settings:notifications']).mobile, true);
+});
+
+test('reserved settings:auth:* keys are rejected with 403', async () => {
+  for (const key of ['settings:auth:password-hash', 'settings:auth:whatever']) {
+    const put = await authed(app, '/api/settings', {
+      token,
+      method: 'PUT',
+      body: { settings: { [key]: 'x' } },
+    });
+    assert.equal(put.status, 403, key);
+    assert.equal(put.json.error.code, 'SETTINGS_RESERVED_KEY');
+    const get = await authed(app, `/api/settings/${encodeURIComponent(key)}`, { token });
+    assert.equal(get.status, 403, key);
+  }
+});
+
+test('malformed workspace id is rejected with 400', async () => {
+  for (const ws of ['UPPER', 'has space', '中文', 'a'.repeat(101), '..']) {
+    const res = await authed(app, `/api/settings?workspace=${encodeURIComponent(ws)}`, { token });
+    assert.equal(res.status, 400, ws);
+    assert.equal(res.json.error.code, 'VALIDATION_ERROR');
+  }
+});
+
+test('activeWorkspace pointer switches default read scope', async () => {
+  await authed(app, '/api/settings?workspace=ws-c', {
+    token,
+    method: 'PUT',
+    body: { settings: { 'settings:display': JSON.stringify({ theme: 'dark' }), 'settings:activeWorkspace': 'ws-c' } },
+  });
+  // 全局指针指向 ws-c 后，无参数读取落到 ws-c
+  const all = await authed(app, '/api/settings', { token });
+  assert.equal(JSON.parse(all.json.data['settings:display']).theme, 'dark');
+});
+

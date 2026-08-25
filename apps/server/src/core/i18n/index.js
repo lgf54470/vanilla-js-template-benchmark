@@ -67,6 +67,11 @@ export const ERROR_MESSAGES = {
     'zh-TW': '設定項目不存在',
     en: 'Setting not found',
   },
+  SETTINGS_RESERVED_KEY: {
+    'zh-CN': '该设置键为保留键，禁止通过通用接口读写',
+    'zh-TW': '此設定鍵為保留鍵，禁止透過通用介面讀寫',
+    en: 'Reserved setting key, not allowed via generic API',
+  },
   NOT_IMPLEMENTED: {
     'zh-CN': '当前平台暂不支持该操作',
     'zh-TW': '目前平台暫不支援此操作',

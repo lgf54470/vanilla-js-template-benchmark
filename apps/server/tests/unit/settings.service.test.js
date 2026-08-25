@@ -6,28 +6,47 @@ import { nullLogger } from './helpers.js';
 
 /** 内存版 settings repository（模拟加密：isEncrypted 时加 enc: 前缀，reveal 时去掉）。 */
 function createFakeSettingsRepository() {
-  const rows = new Map();
+  const rows = new Map(); // key → `${workspace}:${key}` → row（复合主键）
   const ENC_PREFIX = 'enc:encrypted-v1:'; // 仅测试用占位，真实加密在 repository（见集成测试）
+  const keyOf = (ws, key) => `${ws}:${key}`;
   return {
     rows,
-    async get(key) {
-      const row = rows.get(key);
-      return row ? { key: row.key, value: row.value, is_encrypted: row.is_encrypted, updated_at: row.updated_at } : null;
+    async get(workspace, key) {
+      const row = rows.get(keyOf(workspace, key));
+      return row ? { workspace_id: workspace, key: row.key, value: row.value, is_encrypted: row.is_encrypted, updated_at: row.updated_at } : null;
     },
-    async getAll() {
-      return [...rows.values()];
+    async getAll(workspace) {
+      return [...rows.entries()]
+        .filter(([k]) => k.startsWith(`${workspace}:`))
+        .map(([, row]) => ({ workspace_id: workspace, key: row.key, value: row.value, is_encrypted: row.is_encrypted, updated_at: row.updated_at }));
     },
-    async set(key, rawValue, { isEncrypted = false } = {}) {
-      rows.set(key, {
+    async getGlobal() {
+      return [...rows.entries()]
+        .filter(([k]) => k.startsWith('global:'))
+        .map(([, row]) => ({ workspace_id: 'global', key: row.key, value: row.value, is_encrypted: row.is_encrypted, updated_at: row.updated_at }));
+    },
+    async getActiveWorkspace() {
+      const row = rows.get(keyOf('global', 'settings:activeWorkspace'));
+      return row ? row.value : null;
+    },
+    async set(workspace, key, rawValue, { isEncrypted = false } = {}) {
+      rows.set(keyOf(workspace, key), {
         key,
         value: isEncrypted ? ENC_PREFIX + rawValue : rawValue,
         is_encrypted: isEncrypted ? 1 : 0,
         updated_at: Date.now(),
       });
-      return { key, isEncrypted, updatedAt: Date.now() };
+      return { workspace, key, isEncrypted, updatedAt: Date.now() };
+    },
+    async deleteMany(workspace, keys) {
+      let removed = 0;
+      for (const k of keys) {
+        if (rows.delete(keyOf(workspace, k))) removed += 1;
+      }
+      return removed;
     },
     async reveal(row) {
-      if (row.is_encrypted && row.value.startsWith(ENC_PREFIX)) {
+      if (row && row.is_encrypted && row.value.startsWith(ENC_PREFIX)) {
         return { ...row, value: row.value.slice(ENC_PREFIX.length) };
       }
       return row;
@@ -56,7 +75,7 @@ test('getPublicSettings returns defaults when unset', async () => {
 
 test('setSetting with JSON value stores serialized string', async () => {
   await service.setSetting('settings:display', { theme: 'dark', locale: 'en' });
-  const stored = repository.rows.get('settings:display');
+  const stored = repository.rows.get('ws-default:settings:display');
   assert.equal(stored.is_encrypted, 0);
   assert.equal(JSON.parse(stored.value).theme, 'dark');
   const read = await service.getSetting('settings:display');
@@ -65,7 +84,7 @@ test('setSetting with JSON value stores serialized string', async () => {
 
 test('sensitive keys are marked encrypted and roundtrip', async () => {
   await service.setSetting('settings:profile', { name: '张三' });
-  const stored = repository.rows.get('settings:profile');
+  const stored = repository.rows.get('ws-default:settings:profile');
   // 服务层把敏感 key 标记为 isEncrypted，repository 走加密路径（此处为占位前缀，真实 AES 见集成测试）
   assert.equal(stored.is_encrypted, 1);
   assert.ok(stored.value.startsWith('enc:encrypted-v1:'));
@@ -79,7 +98,7 @@ test('write-through cache serves fresh value', async () => {
   const before = await service.getSetting('settings:display');
   assert.equal(before.theme, 'light');
   // 直接改库（绕过 service），缓存未失效前读到的仍是旧值（TTL 语义）
-  repository.rows.set('settings:display', { key: 'settings:display', value: JSON.stringify({ theme: 'dark' }), is_encrypted: 0, updated_at: Date.now() });
+  repository.rows.set('ws-default:settings:display', { key: 'settings:display', value: JSON.stringify({ theme: 'dark' }), is_encrypted: 0, updated_at: Date.now() });
   const cached = await service.getSetting('settings:display');
   assert.equal(cached.theme, 'light');
 });
@@ -87,20 +106,20 @@ test('write-through cache serves fresh value', async () => {
 test('getAllSettings is cached and invalidated on write', async () => {
   await service.setSetting('settings:display', { theme: 'light' });
   const a = await service.getAllSettings();
-  assert.equal(a['settings:display'].value.theme, 'light');
+  assert.equal(JSON.parse(a['settings:display']).theme, 'light');
   // 绕过 service 直接改库：全量缓存未失效前仍返回旧值（TTL 语义）
-  repository.rows.set('settings:display', {
+  repository.rows.set('ws-default:settings:display', {
     key: 'settings:display',
     value: JSON.stringify({ theme: 'dark' }),
     is_encrypted: 0,
     updated_at: Date.now(),
   });
   const b = await service.getAllSettings();
-  assert.equal(b['settings:display'].value.theme, 'light');
+  assert.equal(JSON.parse(b['settings:display']).theme, 'light');
   // 经 service 写入 → 全量缓存失效 → 下次读取新值
   await service.setSetting('settings:display', { theme: 'dark' });
   const c = await service.getAllSettings();
-  assert.equal(c['settings:display'].value.theme, 'dark');
+  assert.equal(JSON.parse(c['settings:display']).theme, 'dark');
 });
 
 test('malformed keys are rejected on read and write', async () => {

@@ -28,7 +28,7 @@ test('login with wrong password returns 401 AUTH_INVALID_PASSWORD', async () => 
   const res = await app.request('/api/auth/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ password: 'wrong', duration: '4h' }),
+    body: JSON.stringify({ password: 'wrong', duration: '24h' }),
   });
   assert.equal(res.status, 401);
   const json = await res.json();
@@ -76,7 +76,7 @@ test('brute force locks after 9 failures', async () => {
     app.request('/api/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.9' },
-      body: JSON.stringify({ password: 'bad', duration: '4h' }),
+      body: JSON.stringify({ password: 'bad', duration: '24h' }),
     });
   for (let i = 0; i < 9; i += 1) {
     const res = await attempt();
@@ -99,7 +99,7 @@ test('x-forwarded-for is ignored without TRUST_PROXY (socket IP governs)', async
         {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-forwarded-for': xff },
-          body: JSON.stringify({ password: 'bad', duration: '4h' }),
+          body: JSON.stringify({ password: 'bad', duration: '24h' }),
         },
         { __clientIp: '198.51.100.7' },
       );

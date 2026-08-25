@@ -29,6 +29,8 @@ export const ERROR_CODES = {
   CHAT_CONVERSATION_NOT_FOUND: 'CHAT_CONVERSATION_NOT_FOUND',
   /** 设置项不存在。 */
   SETTINGS_NOT_FOUND: 'SETTINGS_NOT_FOUND',
+  /** 保留键（settings:auth:*）禁止通过通用 KV 接口读写。 */
+  SETTINGS_RESERVED_KEY: 'SETTINGS_RESERVED_KEY',
   /** 数据库适配器不支持的操作（如远程事务内读）。 */
   NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
 };
@@ -51,25 +53,25 @@ export const ENCRYPTED_SETTING_KEYS = Object.freeze([
 ]);
 
 /**
- * 会话时长预设（登录页 2×4 网格，ARCHITECTURE.md § 6.4）。
- * labelKey 指向前端 core/i18n 的 auth.durations.* 文案。
+ * 会话时长预设（登录页 2×4 网格，与参考项目 html-template 的 EXPIRY_MS 完全一致）。
+ * labelKey 指向前端 core/i18n 的 auth.expiry.* 文案。
  */
 export const AUTH_DURATIONS = Object.freeze([
-  { id: '4h', labelKey: 'auth.durations.4h', ms: 4 * 60 * 60 * 1000 },
-  { id: '8h', labelKey: 'auth.durations.8h', ms: 8 * 60 * 60 * 1000 },
-  { id: '12h', labelKey: 'auth.durations.12h', ms: 12 * 60 * 60 * 1000 },
-  { id: '24h', labelKey: 'auth.durations.24h', ms: 24 * 60 * 60 * 1000 },
-  { id: '7d', labelKey: 'auth.durations.7d', ms: 7 * 24 * 60 * 60 * 1000 },
-  { id: '14d', labelKey: 'auth.durations.14d', ms: 14 * 24 * 60 * 60 * 1000 },
-  { id: '30d', labelKey: 'auth.durations.30d', ms: 30 * 24 * 60 * 60 * 1000 },
-  { id: '90d', labelKey: 'auth.durations.90d', ms: 90 * 24 * 60 * 60 * 1000 },
+  { id: '3h', labelKey: 'auth.expiry.3h', ms: 3 * 60 * 60 * 1000 },
+  { id: '6h', labelKey: 'auth.expiry.6h', ms: 6 * 60 * 60 * 1000 },
+  { id: '9h', labelKey: 'auth.expiry.9h', ms: 9 * 60 * 60 * 1000 },
+  { id: '12h', labelKey: 'auth.expiry.12h', ms: 12 * 60 * 60 * 1000 },
+  { id: '24h', labelKey: 'auth.expiry.24h', ms: 24 * 60 * 60 * 1000 },
+  { id: '7d', labelKey: 'auth.expiry.7d', ms: 7 * 24 * 60 * 60 * 1000 },
+  { id: '14d', labelKey: 'auth.expiry.14d', ms: 14 * 24 * 60 * 60 * 1000 },
+  { id: '30d', labelKey: 'auth.expiry.30d', ms: 30 * 24 * 60 * 60 * 1000 },
 ]);
 
 /**
- * “直到下次浏览器打开前保持登录”的特殊时长。
+ * “直到下次浏览器打开前保持登录”的特殊时长（参考项目 id 为 'browser'）。
  * 令牌仍带服务端过期时间（30 天兜底），前端存 sessionStorage 实现“关浏览器即失效”。
  */
-export const UNTIL_BROWSER_CLOSE = 'until-browser-close';
+export const UNTIL_BROWSER_CLOSE = 'browser';
 export const UNTIL_BROWSER_CLOSE_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** 是否为合法会话时长枚举。 */

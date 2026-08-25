@@ -16,8 +16,9 @@ export async function createTestApp({ env: envOverrides = {} } = {}) {
   const db = new SqliteAdapter(':memory:');
   await applyMigrations(db, { logger: createNullLogger() });
   // AUTH_PASSWORD_HASH 留空 → app.js 在内存生成 admin123 哈希
+  // 种子数据落在默认工作空间（0003 迁移后复合主键 (workspace_id, key)，与前端默认工作空间一致）
   await db.run(
-    "INSERT INTO app_settings (key, value, is_encrypted, updated_at) VALUES ('settings:display', ?, 0, ?)",
+    "INSERT INTO app_settings (workspace_id, key, value, is_encrypted, updated_at) VALUES ('ws-default', 'settings:display', ?, 0, ?)",
     [JSON.stringify({ locale: 'zh-CN', theme: 'system' }), Date.now()],
   );
   const app = createApp({
@@ -38,7 +39,7 @@ export async function createTestApp({ env: envOverrides = {} } = {}) {
 }
 
 /** 登录并返回会话令牌。 */
-export async function login(app, { password = TEST_PASSWORD, duration = '4h' } = {}) {
+export async function login(app, { password = TEST_PASSWORD, duration = '24h' } = {}) {
   const res = await app.request('/api/auth/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
