@@ -1,6 +1,11 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestApp, login, TEST_PASSWORD } from './helpers.js';
+import { SqliteAdapter } from '../../src/core/adapters/db/sqlite.adapter.js';
+import { createApp } from '../../src/app.js';
+import { createNullLogger } from '../../src/core/logger/index.js';
+import { applyMigrations } from '../../../../scripts/migrate.mjs';
+import { hashPassword } from '../../src/core/auth/password.js';
+import { createTestApp, login, TEST_PASSWORD, TOKEN_SECRET, ENCRYPTION_KEY } from './helpers.js';
 
 let app;
 let close;
@@ -158,4 +163,69 @@ test('logout is idempotent: second logout of revoked token still 401', async () 
   await app.request('/api/auth/logout', { method: 'POST', headers: { 'x-auth-password': token } });
   const second = await app.request('/api/auth/logout', { method: 'POST', headers: { 'x-auth-password': token } });
   assert.equal(second.status, 401);
+});
+
+test('createApp fails fast in production without AUTH_PASSWORD_HASH', async () => {
+  const db = new SqliteAdapter(':memory:');
+  await applyMigrations(db, { logger: createNullLogger() });
+  try {
+    await assert.rejects(
+      async () =>
+        createApp({
+          db,
+          env: {
+            NODE_ENV: 'production',
+            AUTH_TOKEN_SECRET: TOKEN_SECRET,
+            APP_ENCRYPTION_KEY: ENCRYPTION_KEY,
+          },
+          logger: createNullLogger(),
+        }),
+      /AUTH_PASSWORD_HASH/,
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test('createApp fails fast on serverless platforms without AUTH_PASSWORD_HASH', async () => {
+  const db = new SqliteAdapter(':memory:');
+  await applyMigrations(db, { logger: createNullLogger() });
+  try {
+    await assert.rejects(
+      async () =>
+        createApp({
+          db,
+          env: {
+            __platform: 'cloudflare',
+            AUTH_TOKEN_SECRET: TOKEN_SECRET,
+            APP_ENCRYPTION_KEY: ENCRYPTION_KEY,
+          },
+          logger: createNullLogger(),
+        }),
+      /AUTH_PASSWORD_HASH/,
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test('createApp accepts explicit hash in production', async () => {
+  const db = new SqliteAdapter(':memory:');
+  await applyMigrations(db, { logger: createNullLogger() });
+  try {
+    const app = createApp({
+      db,
+      env: {
+        NODE_ENV: 'production',
+        AUTH_PASSWORD_HASH: await hashPassword(TEST_PASSWORD),
+        AUTH_TOKEN_SECRET: TOKEN_SECRET,
+        APP_ENCRYPTION_KEY: ENCRYPTION_KEY,
+      },
+      logger: createNullLogger(),
+    });
+    const res = await app.request('/api/health');
+    assert.equal(res.status, 200);
+  } finally {
+    db.close();
+  }
 });

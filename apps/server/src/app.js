@@ -71,11 +71,33 @@ function createClientIp(readEnvFn) {
 /**
  * @param {{ db: import('../../../../packages/contracts/types/index.js').DbAdapter; env?: object|(() => object); logger?: object; cache?: import('./core/cache/index.js').TtlCache; tokenSecret?: Uint8Array }} [opts]
  */
+/** 判断是否生产模式：NODE_ENV=production，或部署在无状态平台（Workers/Vercel/Deno）。 */
+function isProductionMode(envObj) {
+  return envObj.NODE_ENV === 'production' || ['cloudflare', 'vercel', 'deno'].includes(envObj.__platform);
+}
+
+/** 是否为合法的 PBKDF2 密码哈希串。 */
+function isValidEnvHash(h) {
+  return typeof h === 'string' && h.startsWith('pbkdf2$');
+}
+
 export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
   const readEnvFn = () => readEnv(env);
   const log = logger ?? (readEnvFn().NODE_ENV === 'test' ? createNullLogger() : createLogger({ app: 'server', module: 'app' }));
   const ttlCache = cache ?? new TtlCache({ ttlMs: 60_000 });
   const localizer = createErrorLocalizer(readEnvFn().DEFAULT_LOCALE);
+
+  // 生产 fail-closed（docs/security/audit-2026-08-25.md S-06）：
+  // 未显式配置 AUTH_PASSWORD_HASH 时禁止启动，杜绝“开发默认密码 admin123 上生产”。
+  {
+    const bootEnv = readEnvFn();
+    if (isProductionMode(bootEnv) && !isValidEnvHash(bootEnv.AUTH_PASSWORD_HASH)) {
+      throw new Error(
+        'AUTH_PASSWORD_HASH 必须配置（生产环境禁止使用开发默认密码）：' +
+        '请用 `just auth-set-password` 生成 PBKDF2 哈希并注入环境变量后重启服务',
+      );
+    }
+  }
 
   // ---------- 模块装配 ----------
   const crypto = createCrypto(() => readEnvFn());
@@ -113,10 +135,15 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
    */
   let _devHash = null;
   async function getPasswordHash() {
-    const envHash = readEnvFn().AUTH_PASSWORD_HASH;
-    if (typeof envHash === 'string' && envHash.startsWith('pbkdf2$')) {
+    const envNow = readEnvFn();
+    const envHash = envNow.AUTH_PASSWORD_HASH;
+    if (isValidEnvHash(envHash)) {
       log.info('using AUTH_PASSWORD_HASH from environment');
       return envHash;
+    }
+    // 运行时兜底：启动时未命中（如 Cloudflare env 按请求注入）也在登录路径拒绝
+    if (isProductionMode(envNow)) {
+      throw new Error('AUTH_PASSWORD_HASH 未配置：生产环境禁止使用开发默认密码');
     }
     if (!_devHash) {
       _devHash = await hashPassword('admin123');
