@@ -1,3 +1,5 @@
+/* 包进 @layer old（最低优先级）：旧样式不得覆盖设计系统（app.css）的 layer 规则，见 shared/styles/layer-order.css 注释 */
+@layer old {
 /**
  * primitives.css —— 基础控件样式（[data-component] 已由 BaseComponent 自动附加，
  * 这里统一用 .fb- 前缀类名 + 元素选择器，依赖 tokens.css 变量级联）。
@@ -302,4 +304,5 @@
   width: 2.5rem;
   height: 2.5rem;
   font-size: var(--font-size-base);
+}
 }

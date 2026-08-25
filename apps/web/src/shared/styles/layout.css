@@ -1,3 +1,5 @@
+/* 包进 @layer old（最低优先级）：旧样式不得覆盖设计系统（app.css）的 layer 规则，见 shared/styles/layer-order.css 注释 */
+@layer old {
 /**
  * layout.css —— 布局辅助组件样式。
  */
@@ -52,4 +54,5 @@
   .fb-grid--cols-4,
   .fb-grid--cols-3,
   .fb-grid--cols-2 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+}
 }

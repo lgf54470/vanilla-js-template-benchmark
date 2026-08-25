@@ -10,6 +10,10 @@
  * 4. tokens.css 中 :root 与 [data-theme='dark'] 的 --color-* 变量名集合必须一致
  *    （AGENTS.md § 7：浅色/深色两处补全取值，遗漏任一处即失败）。
  * 5. utilities.css 允许“看起来像字面量”的类名（如 .gap-2），但属性值仍须使用 var()。
+ *
+ * 例外：apps/web/src/shared/styles/design-system/ 目录为参考项目（html-template）
+ * Tailwind v4 构建产物（app.css/patch.css）的 vendored 副本，非手写代码，
+ * 整体豁免（见 docs/decisions/ADR-0009-port-html-template-design-system.md）。
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -18,6 +22,8 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CSS_ROOT = path.join(ROOT, 'apps/web/src');
+// vendored 设计系统产物（参考项目构建产物），豁免字面量检查
+const VENDORED_DIR = path.join(CSS_ROOT, 'shared/styles/design-system');
 const errors = [];
 
 function err(file, message) {
@@ -29,9 +35,14 @@ function collectCss(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) collectCss(full, out);
-    else if (entry.name.endsWith('.css')) out.push(full);
+    else if (entry.name.endsWith('.css') && !isVendored(full)) out.push(full);
   }
   return out;
+}
+
+/** 是否为 vendored 设计系统产物（app.css / patch.css）。 */
+function isVendored(file) {
+  return file.startsWith(VENDORED_DIR + path.sep);
 }
 
 /** 去掉注释（保留字符串内注释标记不处理，本项目 CSS 无该场景）。 */

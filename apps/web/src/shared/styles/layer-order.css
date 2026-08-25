@@ -1,0 +1,17 @@
+/**
+ * layer-order.css —— CSS @layer 顺序锚点（必须最先加载，先于 vendored app.css）。
+ *
+ * 背景：html-template 设计系统（app.css）的规则都在 @layer（properties/theme/base/
+ * components/utilities）内；而本仓库既有的 tokens/base/utilities/primitives/composed/
+ * layout/shell 样式为**非 layer** 规则。按 CSS Cascade 5，非 layer 的规则无条件优先于
+ * 任意 layer 内的规则（与特异性无关）——这会让旧项目的 `* { margin: 0 }` 之类覆盖设计系统
+ * 的 `.ms-auto` 等工具类（实测 header 右侧控件簇因此没被推到最右）。
+ *
+ * 解法：这里先声明 `@layer old;` 把“旧样式”层固定在**最前**（最低优先级），
+ * 然后 tokens/base/utilities/primitives/composed/layout/shell 的内容分别包进
+ * `@layer old { ... }`。层序：old → properties → theme → base → components → utilities。
+ * 设计系统胜出、旧模块专属类（.stat-card 等，设计系统没有同名规则）照常生效。
+ *
+ * 注意：@layer 的相对顺序由“首次出现”决定，因此本文件必须最先被引入。
+ */
+@layer old;

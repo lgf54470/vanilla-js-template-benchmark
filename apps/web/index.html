@@ -3,18 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Freebuff 工作台</title>
+    <title>One API</title>
     <meta name="description" content="零运行时依赖、模块化、多平台自适应的纯 Vanilla JS 全栈模板" />
-    <!-- 首屏主题防闪烁（FOUC）：渲染阻塞的阻塞脚本，先同步读 localStorage 设置 data-theme；
-         严格 CSP 禁止内联脚本，故用独立文件（见 docs/deploy/） -->
-    <script src="/apps/web/public/scripts/theme-init.js"></script>
+    <!-- @layer 顺序锚点：必须最先加载（声明 @layer old 为最低优先级，见文件头注释） -->
+    <link rel="stylesheet" href="/apps/web/src/shared/styles/layer-order.css" />
+    <!-- vendored 设计系统：参考项目（html-template）Tailwind v4 构建产物，见 docs/decisions/ADR-0009 -->
+    <link rel="stylesheet" href="/apps/web/src/shared/styles/design-system/app.css" />
+    <link rel="stylesheet" href="/apps/web/src/shared/styles/design-system/patch.css" />
+    <!-- 当前项目自有 tokens/基础样式（既有模块继续使用 --color-* 体系） -->
     <link rel="stylesheet" href="/apps/web/src/shared/styles/tokens.css" />
     <link rel="stylesheet" href="/apps/web/src/shared/styles/base.css" />
     <link rel="stylesheet" href="/apps/web/src/shared/styles/utilities.css" />
+    <!-- 首屏主题防闪烁（FOUC）：渲染阻塞脚本，先同步读 localStorage（html-template-* 键）
+         设置主题/外观 class 与 CSS 变量，避免启动前样式闪烁；严格 CSP 禁内联，故用独立文件 -->
+    <script src="/apps/web/public/scripts/theme-init.js"></script>
     <link rel="icon" type="image/svg+xml" href="/apps/web/public/favicon.svg" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <div style="padding: 40px; font-family: monospace">
+        This template requires JavaScript to render the app shell.
+      </div>
+    </noscript>
     <script type="module" src="/apps/web/src/main.js"></script>
   </body>
 </html>

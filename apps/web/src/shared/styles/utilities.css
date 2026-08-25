@@ -1,3 +1,5 @@
+/* 包进 @layer old（最低优先级）：旧样式不得覆盖设计系统（app.css）的 layer 规则，见 shared/styles/layer-order.css 注释 */
+@layer old {
 /**
  * utilities.css —— 由 token 映射的有限工具类集合（ARCHITECTURE.md § 5.3）。
  * 手工维护，不做 Tailwind 式 JIT；类名中的数字对应 token（如 gap-2 → var(--space-2)）。
@@ -83,3 +85,4 @@
 .overflow-y-auto { overflow-y: auto; }
 .relative { position: relative; }
 .absolute { position: absolute; }
+}

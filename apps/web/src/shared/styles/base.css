@@ -1,3 +1,5 @@
+/* 包进 @layer old（最低优先级）：旧样式不得覆盖设计系统（app.css）的 layer 规则，见 shared/styles/layer-order.css 注释 */
+@layer old {
 /**
  * base.css —— reset + 基础排版。
  * 颜色/间距/字号一律引用 tokens；无硬编码字面量。
@@ -21,8 +23,13 @@ html {
 body {
   background-color: hsl(var(--color-background));
   color: hsl(var(--color-foreground));
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  /* 优先使用参考设计系统的字体 token（--font-sans-base，随外观设置切换），
+     回退到系统字体栈；旧模块在 --font-sans-base 未设置时保持原栈。 */
+  font-family: var(
+    --font-sans-base,
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC',
+      'Hiragino Sans GB', 'Microsoft YaHei', sans-serif
+  );
   font-size: var(--font-size-base);
   line-height: var(--leading-normal);
   min-height: 100dvh;
@@ -116,4 +123,5 @@ svg {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
 }
