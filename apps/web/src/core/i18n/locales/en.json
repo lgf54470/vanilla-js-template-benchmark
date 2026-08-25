@@ -143,8 +143,6 @@
     "desc": "The page you are looking for does not exist or has been moved."
   },
   "settings": {
-    "title": "Theme Settings",
-    "description": "Customize appearance, style and layout.",
     "appearance": "Appearance",
     "close": "Close",
     "theme": "Theme mode",
@@ -190,7 +188,9 @@
       "default": "Default",
       "icon": "Icon",
       "offcanvas": "Off-canvas"
-    }
+    },
+    "sheetTitle": "Theme Settings",
+    "sheetDescription": "Customize appearance, style and layout."
   },
   "error": {
     "AUTH_UNAUTHORIZED": "Not authenticated or session expired",

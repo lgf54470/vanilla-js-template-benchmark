@@ -25,9 +25,9 @@ export function settingsSheetHtml(s, t) {
     '<div data-settings-sheet role="dialog" aria-modal="true" class="fixed inset-y-0 right-0 z-50 flex h-full w-3/4 flex-col gap-4 border-l bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg sm:max-w-sm">' +
     '<div class="pb-0 pl-4 pr-4 pt-4 text-start">' +
     '<h2 class="font-heading text-lg font-semibold leading-snug">' +
-    escHtml(t('settings.title')) +
+    escHtml(t('settings.sheetTitle')) +
     '</h2>' +
-    `<p class="text-sm text-muted-foreground">${escHtml(t('settings.description'))}</p>` +
+    `<p class="text-sm text-muted-foreground">${escHtml(t('settings.sheetDescription'))}</p>` +
     `<button type="button" data-sheet-close class="absolute top-3 right-3 ${buttonClass('ghost', 'icon-sm', 'size-7 rounded-lg')}" aria-label="${escHtml(t('settings.close'))}">` +
     iconSvg('x', { class: 'size-4' }) +
     '</button>' +

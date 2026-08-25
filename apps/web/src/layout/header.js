@@ -73,7 +73,7 @@ export function headerHtml(t, settings) {
     '<div class="ms-auto flex items-center gap-1.5">' +
     langMenu +
     themeGroup +
-    `<button type="button" data-sheet-trigger class="${buttonClass('ghost', 'icon-sm', 'size-7')}" aria-label="${escHtml(t('settings.title'))}" data-tip="${escHtml(t('settings.title'))}">` +
+    `<button type="button" data-sheet-trigger class="${buttonClass('ghost', 'icon-sm', 'size-7')}" aria-label="${escHtml(t('settings.sheetTitle'))}" data-tip="${escHtml(t('settings.sheetTitle'))}">` +
     iconSvg('palette', { class: 'size-4' }) +
     '</button>' +
     `<button type="button" data-signout class="${buttonClass('ghost', 'icon-sm', 'size-7')}" data-tip="${escHtml(t('sidebar.signOut'))}" aria-label="${escHtml(t('sidebar.signOut'))}">` +

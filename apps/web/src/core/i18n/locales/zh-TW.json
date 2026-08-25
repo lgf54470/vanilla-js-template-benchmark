@@ -143,8 +143,6 @@
     "desc": "您造訪的頁面不存在或已被移動。"
   },
   "settings": {
-    "title": "主題設定",
-    "description": "自訂外觀、風格與佈局。",
     "appearance": "外觀",
     "close": "關閉",
     "theme": "主題模式",
@@ -190,7 +188,9 @@
       "default": "預設",
       "icon": "圖示",
       "offcanvas": "全螢幕"
-    }
+    },
+    "sheetTitle": "主題設定",
+    "sheetDescription": "自訂外觀、風格與佈局。"
   },
   "error": {
     "AUTH_UNAUTHORIZED": "未登入或工作階段已過期",

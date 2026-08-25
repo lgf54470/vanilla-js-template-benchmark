@@ -143,8 +143,6 @@
     "desc": "您访问的页面不存在或已被移动。"
   },
   "settings": {
-    "title": "主题设置",
-    "description": "自定义外观、风格与布局。",
     "appearance": "外观",
     "close": "关闭",
     "theme": "主题模式",
@@ -190,7 +188,9 @@
       "default": "默认",
       "icon": "图标",
       "offcanvas": "全屏"
-    }
+    },
+    "sheetTitle": "主题设置",
+    "sheetDescription": "自定义外观、风格与布局。"
   },
   "error": {
     "AUTH_UNAUTHORIZED": "未登录或会话已过期",
