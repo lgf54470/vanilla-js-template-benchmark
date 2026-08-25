@@ -95,13 +95,15 @@ export const ICON_ALIASES = {
   hash: 'list-filter',
   image: 'image-plus',
   'loader-circle': 'rotate-ccw',
+  list: 'list-todo',
   pin: 'circle-arrow-up',
   'plug-zap': 'wrench',
-  'refresh-cw': 'rotate-ccw',
-  square: 'x',
-  trash: 'trash-2',
-  upload: 'download',
-};
+  'refresh-cw': 'rotate-ccw',    square: 'x',
+    'thumbs-down': 'circle-x',
+    'thumbs-up': 'circle-check',
+    trash: 'trash-2',
+    upload: 'download',
+  };
 
 /** lucide 图标名 → SVG 字符串（未知图标返回空串，与参考项目一致）。 */
 export function iconSvg(name, attrs) {

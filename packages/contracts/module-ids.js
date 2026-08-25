@@ -15,7 +15,7 @@ export const MODULE_IDS = {
   DOCS: 'docs',
   APIHUB: 'apihub',
   NOTES: 'notes',
-  CHAT: 'chat',
+  CHATS: 'chats',
   SETTINGS: 'settings',
 };
 

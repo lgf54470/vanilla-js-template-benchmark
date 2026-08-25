@@ -201,16 +201,18 @@ export function createApiClient({ baseUrl = '', storage, eventBus, logger, fetch
   }
 
   /**
-   * 原始请求（API Hub「在线运行」专用逃生口）。
+   * 原始请求（API Hub「在线运行」/ chats 流式补全专用逃生口）。
    * 返回原生 Response，不做 JSON 解析 / 错误归一化 / 401 广播 / 会话头注入：
-   * 请求头完全由调用方控制（Hub 用户可自由编辑），目标路由返回 401 属于
-   * 正常展示内容，绝不能触发全局登出。body 按字符串原样发送（不 JSON.stringify）。
+   * 请求头完全由调用方控制（Hub 用户可自由编辑，目标路由返回 401 属于
+   * 正常展示内容，绝不能触发全局登出；chats 的 SSE 流由模块自行逐行解析）。
+   * body 按字符串原样发送（不 JSON.stringify）；signal 用于 AbortController 中止。
    */
-  async function rawFetch(path, { method = 'GET', headers = {}, body } = {}) {
+  async function rawFetch(path, { method = 'GET', headers = {}, body, signal } = {}) {
     return fetchImpl(`${baseUrl}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : body,
+      signal,
     });
   }
 

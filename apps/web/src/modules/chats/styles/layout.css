@@ -1,0 +1,81 @@
+/* ============================================================
+ * chats 模块样式 — 布局骨架（三栏 + 移动端抽屉）
+ * 移植自参考项目 js/modules/chats/module.css（100% 对齐）。
+ * 适配：本项目外壳多一层滚动 viewport（div[data-slot=scroll-area-viewport]
+ * .overflow-y-auto），content-area 含 .chat-root 时关闭外壳整页滚动并让
+ * p-4 撑满视口（与参考 [data-content-area]:has(> .chat-root) 等价），
+ * 使三栏内部各自滚动、chat-root 高度有界。
+ * ============================================================ */
+
+/* ---------- 内容区满高(移除 shell 的 p-4,内部自行滚动) ---------- */
+[data-slot='scroll-area-viewport']:has(.chat-root) {
+  overflow: hidden;
+}
+[data-content-area]:has(.chat-root) {
+  height: 100%;
+  padding: 0;
+}
+fb-chats-view {
+  display: block;
+  height: 100%;
+}
+.chat-mount {
+  height: 100%;
+}
+.chat-root {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* ---------- 三栏骨架 ---------- */
+.chat-left {
+  display: flex;
+  flex: 0 0 288px;
+  width: 288px;
+  min-width: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+}
+.chat-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--background);
+}
+.chat-right {
+  display: flex;
+  flex: 0 0 324px;
+  width: 324px;
+  min-width: 0;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--card);
+}
+.chat-right.is-collapsed { display: none; }
+.chat-left.is-collapsed { display: none; }
+
+/* ---------- 移动端:左右侧边栏抽屉 + 汉堡 ---------- */
+.chat-scrim { display: none; position: fixed; inset: 0; z-index: 70; background: hsl(var(--color-foreground) / 0.4); }
+.chat-scrim.is-show { display: block; }
+@media (max-width: 960px) {
+  .chat-left, .chat-right {
+    position: fixed; top: 0; bottom: 0; z-index: 75;
+    transition: transform 0.18s ease;
+    box-shadow: 0 8px 40px -8px hsl(var(--color-foreground) / 0.3);
+  }
+  .chat-left { left: 0; transform: translateX(-105%); }
+  .chat-right { right: 0; transform: translateX(105%); }
+  .chat-left.is-open { transform: translateX(0); }
+  .chat-right.is-open { transform: translateX(0); }
+  .chat-right.is-collapsed { display: flex; }
+  .chat-hamburger { display: inline-flex; }
+  .chat-msg-body { max-width: 92%; }
+}

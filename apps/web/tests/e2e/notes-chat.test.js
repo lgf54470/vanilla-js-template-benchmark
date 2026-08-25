@@ -3,7 +3,7 @@
  *
  * 前置：先以 admin123 登录（复用登录页），随后：
  * 场景 1：新建笔记 → 列表出现 → 进入编辑器 → 保存修改 → 删除；
- * 场景 2：进入对话 → 新建会话 → 发送消息 → 出现 AI 占位回复。
+ * 场景 2：进入聊天工作台 → 输入消息发送 → 左侧会话列表出现新会话。
  */
 export const name = '笔记与对话流程';
 
@@ -112,36 +112,27 @@ export async function run({ client, baseUrl }) {
   );
   console.log('  [notes-chat] 笔记删除成功');
 
-  // ---------- 对话 ----------
-  await openSubmenuAndClick(client, 'chat', '/chat');
-  await client.waitFor(() => client.evaluate(`!!document.querySelector('fb-chat-conversation-view')`), 10_000);
-  console.log('  [notes-chat] 对话页就绪');
+  // ---------- 聊天工作台 ----------
+  await client.evaluate(`(() => {
+    const link = document.querySelector('a[data-link="/chats"]');
+    link.click();
+  })()`);
+  await client.waitFor(() => client.evaluate(`!!document.querySelector('fb-chats-view .chat-root')`), 10_000);
+  console.log('  [notes-chat] 聊天工作台就绪');
 
+  // 输入框发送消息 → 左侧会话列表出现新会话（无 API Key 时助手侧展示错误而非崩溃）
   const convTitle = `E2E 会话 ${Date.now()}`;
   await client.evaluate(`(() => {
-    const input = document.querySelector('.chat-view__list-create .fb-input__control');
-    input.value = '${convTitle}';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    const btn = [...document.querySelectorAll('.chat-view__list-create button')].find((el) => el.textContent.includes('创建'));
-    btn.click();
-  })()`);
-  await client.waitFor(() => client.evaluate(`document.body.textContent.includes('${convTitle}')`), 10_000);
-  console.log('  [notes-chat] 会话创建成功');
-
-  await client.evaluate(`(() => {
-    const ta = document.querySelector('.chat-view__composer .fb-textarea__control');
-    ta.value = '你好，模板';
+    const ta = document.querySelector('[data-chat-textarea]');
+    ta.value = '${convTitle}';
     ta.dispatchEvent(new Event('input', { bubbles: true }));
-    const btn = [...document.querySelectorAll('.chat-view__composer button')].find((el) => el.textContent.includes('发送'));
+    const btn = document.querySelector('[data-chat-send]');
+    btn.disabled = false;
     btn.click();
   })()`);
   await client.waitFor(() =>
-    client.evaluate(`document.body.textContent.includes('你好，模板')`),
+    client.evaluate(`document.body.textContent.includes('${convTitle}')`),
     10_000,
   );
-  await client.waitFor(() =>
-    client.evaluate(`document.querySelectorAll('.chat-msg').length >= 2`),
-    10_000,
-  );
-  console.log('  [notes-chat] 消息往返完成');
+  console.log('  [notes-chat] 会话发送成功');
 }

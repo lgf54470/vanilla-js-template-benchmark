@@ -1,0 +1,6 @@
+/* chats 模块样式聚合入口（分片见 styles/ 目录，AGENTS.md § 12）。 */
+@import url('./styles/layout.css');
+@import url('./styles/sidebar.css');
+@import url('./styles/main.css');
+@import url('./styles/composer.css');
+@import url('./styles/right.css');

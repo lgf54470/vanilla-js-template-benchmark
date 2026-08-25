@@ -1,0 +1,123 @@
+/* ============================================================
+ * chats 模块样式 — 输入框（Claude.ai 风格）+ 下拉菜单
+ * 移植自参考项目 js/modules/chats/module.css（100% 对齐）。
+ * ============================================================ */
+
+.chat-composer-wrap { padding: 0.5rem 1rem 1rem; }
+.chat-composer {
+  max-width: 52rem; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 0.375rem;
+  border: 1px solid var(--border); border-radius: 1rem;
+  background: var(--card); padding: 0.625rem;
+  box-shadow: 0 10px 30px -12px hsl(var(--color-foreground) / 0.25);
+}
+.chat-composer.is-focus { border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 35%, transparent); }
+.chat-composer-attach { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.25rem; }
+.chat-attach-chip { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.5rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--muted); font-size: 0.75rem; }
+.chat-attach-chip img { width: 2.25rem; height: 2.25rem; border-radius: 0.375rem; object-fit: cover; }
+.chat-attach-chip .chat-attach-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1rem; height: 1rem; border: 0; border-radius: var(--radius-full);
+  background: var(--foreground); color: var(--background); cursor: pointer;
+}
+.chat-attach-chip .chat-attach-x svg { width: 0.625rem; height: 0.625rem; }
+.chat-composer-textarea {
+  width: 100%; min-height: 2.5rem; max-height: 16rem;
+  resize: none; border: 0; outline: none; background: transparent;
+  color: var(--foreground); font-family: inherit; font-size: 0.875rem; line-height: 1.6;
+  padding: 0.375rem 0.25rem;
+}
+.chat-composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.chat-composer-left, .chat-composer-right { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
+.chat-composer-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  height: 1.75rem; padding: 0 0.5rem;
+  border: 1px solid transparent; border-radius: 0.5rem;
+  background: transparent; color: var(--muted-foreground); font-size: 0.75rem; cursor: pointer;
+}
+.chat-composer-btn:hover { background: var(--accent); color: var(--foreground); }
+.chat-composer-btn svg { width: 0.9375rem; height: 0.9375rem; }
+.chat-composer-btn.is-on { background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); }
+.chat-composer-btn .chat-btn-value { font-weight: 600; color: var(--foreground); }
+.chat-composer-btn.is-on .chat-btn-value { color: var(--primary); }
+
+.chat-send-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2rem; height: 2rem; border: 0; border-radius: var(--radius-full);
+  background: var(--primary); color: var(--primary-foreground); cursor: pointer;
+}
+.chat-send-btn:disabled { opacity: 0.4; cursor: default; }
+.chat-send-btn svg { width: 1rem; height: 1rem; }
+
+/* ---------- 下拉菜单(chat 作用域) ---------- */
+.chat-dd { position: relative; display: inline-flex; }
+/* 输入框+下拉组合框(单一控件,类 shadcn Combobox) */
+.chat-combo {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--input);
+  border-radius: 0.5rem;
+  background: var(--background);
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.chat-combo:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 35%, transparent);
+}
+.chat-combo-input {
+  flex: 1;
+  min-width: 0;
+  height: 2.25rem;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
+  font-family: inherit;
+}
+.chat-combo-input::placeholder { color: var(--muted-foreground); }
+.chat-combo-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.chat-combo-btn:hover { color: var(--foreground); }
+.chat-dd-menu {
+  display: none; position: absolute; z-index: 60; min-width: 14rem; max-width: 20rem;
+  padding: 0.25rem; border: 1px solid var(--border); border-radius: 0.625rem;
+  background: var(--popover); color: var(--popover-foreground);
+  box-shadow: 0 10px 30px -8px hsl(var(--color-foreground) / 0.25);
+  max-height: 20rem; overflow-y: auto;
+}
+.chat-dd-menu.is-open { display: block; }
+.chat-dd-item {
+  display: flex; align-items: center; gap: 0.45rem; width: 100%;
+  padding: 0.4375rem 0.5625rem; border: 0; border-radius: 0.4375rem;
+  background: transparent; color: var(--foreground); font-size: 0.8125rem; text-align: left; cursor: pointer;
+}
+.chat-dd-item:hover { background: var(--accent); }
+.chat-dd-item.is-active { background: color-mix(in oklab, var(--primary) 10%, transparent); font-weight: 500; }
+.chat-dd-item .chat-dd-check { margin-left: auto; color: var(--primary); }
+.chat-dd-item svg { width: 0.9375rem; height: 0.9375rem; flex: 0 0 auto; }
+.chat-dd-label { padding: 0.25rem 0.5625rem; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-foreground); }
+.chat-dd-sep { height: 1px; margin: 0.25rem 0.375rem; background: var(--border); }
+
+/* ---------- 输入框 MCP 工具弹层 ---------- */
+.chat-mcp-pop { border-top: 1px solid var(--border); padding: 0.25rem 0; }
+.chat-mcp-pop-server { display: flex; align-items: center; gap: 0.4rem; padding: 0.375rem 0.5625rem; }
+.chat-mcp-pop-name { flex: 1; min-width: 0; font-size: 0.8125rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-mcp-pop-tool { display: flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5625rem 0.25rem 1.5rem; }
+.chat-mcp-pop-tool.is-disabled { opacity: 0.45; }
+.chat-mcp-pop-tool.is-empty { color: var(--muted-foreground); font-size: 0.75rem; }
