@@ -75,8 +75,14 @@ class ChatConversationView extends BaseComponent {
     this.store.setSlice(this.slice, { sending: true });
     try {
       const { userMessage, assistantMessage } = await this.api.sendMessage(activeConversation.id, content);
-      const conversation = await this.api.getConversation(activeConversation.id);
-      this.store.setSlice(this.slice, { activeConversation: conversation, sending: false });
+      // 直接以返回的两条消息更新本地会话（避免再发一次 getConversation 往返）
+      const { activeConversation: current } = this.store.getSlice(this.slice);
+      this.store.setSlice(this.slice, {
+        activeConversation: current
+          ? { ...current, messages: [...current.messages, userMessage, assistantMessage], updatedAt: Date.now() }
+          : null,
+        sending: false,
+      });
       this.messageInput.value = '';
       this.render();
       this.scrollToBottom();
