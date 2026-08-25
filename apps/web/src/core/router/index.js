@@ -16,6 +16,26 @@ export function createRouter({ moduleRegistry, container, logger, getContext }) 
   }
 
   let active = null; // { module, child, cleanup }
+  let currentPath = null;
+
+  // 每路径滚动位置缓存（返回列表页时恢复，LRU 上限 30 条防膨胀）。
+  const scrollPositions = new Map();
+  const SCROLL_CACHE_MAX = 30;
+
+  function saveScroll(pathname) {
+    if (!pathname || container.scrollTop <= 0) return;
+    scrollPositions.set(pathname, container.scrollTop);
+    if (scrollPositions.size > SCROLL_CACHE_MAX) {
+      scrollPositions.delete(scrollPositions.keys().next().value);
+    }
+  }
+
+  function restoreScroll(pathname) {
+    const top = scrollPositions.get(pathname) ?? 0;
+    requestAnimationFrame(() => {
+      container.scrollTop = top;
+    });
+  }
 
   function defaultPath() {
     for (const module of moduleRegistry) {
@@ -67,6 +87,9 @@ export function createRouter({ moduleRegistry, container, logger, getContext }) 
   }
 
   async function mountPath(pathname) {
+    // 切换前保存当前页面滚动位置（同路径重挂载不覆盖）
+    if (currentPath && currentPath !== pathname) saveScroll(currentPath);
+    currentPath = pathname;
     await unmountActive();
     const resolved = resolve(pathname);
     if (!resolved) {
@@ -86,6 +109,8 @@ export function createRouter({ moduleRegistry, container, logger, getContext }) 
       active = { module: route.module, child: route.child, cleanup, ctx };
       applyTitle();
       getContext().eventBus?.emit('route:changed', { path: pathname, module: route.module.id });
+      // 渲染完成后恢复该路径的滚动位置（配合 api-client SWR 缓存，返回列表无闪烁）
+      restoreScroll(pathname);
     } catch (err) {
       logger?.error('module mount failed', err, { module: route.module.id });
       container.replaceChildren();
