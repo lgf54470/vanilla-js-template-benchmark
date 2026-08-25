@@ -37,8 +37,19 @@ export function parseSecret(b64) {
   return fromBase64Url(b64);
 }
 
+// CryptoKey 缓存：密钥进程内不变，避免每个请求都重复 importKey（异步密码学操作）。
+// 按密钥的 base64 指纹区分（测试中可能出现多个不同 secret），上限 16 条防膨胀。
+const HMAC_KEY_CACHE = new Map();
+
 async function hmacKey(secret) {
-  return crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  const id = toBase64Url(secret);
+  let key = HMAC_KEY_CACHE.get(id);
+  if (!key) {
+    key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+    if (HMAC_KEY_CACHE.size >= 16) HMAC_KEY_CACHE.delete(HMAC_KEY_CACHE.keys().next().value);
+    HMAC_KEY_CACHE.set(id, key);
+  }
+  return key;
 }
 
 async function sign(data, secret) {
