@@ -83,3 +83,15 @@ test('write-through cache serves fresh value', async () => {
   const cached = await service.getSetting('settings:display');
   assert.equal(cached.theme, 'light');
 });
+
+test('malformed keys are rejected on read and write', async () => {
+  const bad = ['', 'no-colon', 'UPPER:case', 'settings:', ':name', 'settings:display:extra', '../etc/passwd'];
+  for (const key of bad) {
+    await assert.rejects(() => service.setSetting(key, 'x'), (err) => err.code === 'VALIDATION_ERROR');
+    await assert.rejects(() => service.getSetting(key), (err) => err.code === 'VALIDATION_ERROR');
+  }
+  // 合法 key 不受影响
+  await service.setSetting('accounts:webdav', { url: 'https://example.com' });
+  const read = await service.getSetting('accounts:webdav');
+  assert.equal(read.url, 'https://example.com');
+});

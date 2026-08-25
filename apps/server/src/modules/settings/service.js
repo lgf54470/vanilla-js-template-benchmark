@@ -11,6 +11,23 @@ import { ENCRYPTED_SETTING_KEYS } from '../../../../../packages/contracts/error-
 import { AppError } from '../../core/http/errors.js';
 import { readEnv } from '../../core/adapters/platform/index.js';
 
+/**
+ * 设置 key 格式白名单（docs/security/audit-2026-08-25.md S-05）：
+ * 必须为 <domain>:<name>（domain 小写字母开头，name 允许字母/数字/._-），
+ * 拒绝任意字符串注入——防止写入/读取未登记的 key 与畸形 key。
+ */
+const SETTING_KEY_RE = /^[a-z][a-z0-9-]*:[a-z0-9._-]+$/;
+
+/** 校验 key 格式；不合法抛 400 VALIDATION_ERROR。 */
+function assertValidKey(key) {
+  if (typeof key !== 'string' || key.length === 0 || key.length > 200 || !SETTING_KEY_RE.test(key)) {
+    throw new AppError('VALIDATION_ERROR', {
+      status: 400,
+      details: { key: 'must match <domain>:<name> (letters/digits/._-), max 200 chars' },
+    });
+  }
+}
+
 export function createSettingsService({ repository, cache, logger, env }) {
   /** 读取并解析一个 key（走缓存），返回 { key, value(已解析), isEncrypted, updatedAt } 或 null。 */
   async function getStored(key, { useCache = true } = {}) {
@@ -21,6 +38,10 @@ export function createSettingsService({ repository, cache, logger, env }) {
     const row = await repository.get(key);
     if (!row) return null;
     const revealed = await repository.reveal(row);
+    // 审计：解密后的敏感设置被读取（单用户网关，重点是可追溯）
+    if (revealed.is_encrypted) {
+      logger.info('sensitive setting read', { key });
+    }
     let value = revealed.value;
     let parsed = value;
     if (typeof value === 'string') {
@@ -38,16 +59,20 @@ export function createSettingsService({ repository, cache, logger, env }) {
   return {
     /** 读取单个设置值（解析后的值）；不存在返回 null。 */
     async getSetting(key, opts) {
+      assertValidKey(key);
       const stored = await getStored(key, opts);
       return stored?.value ?? null;
     },
 
-    /** 读取全部设置（含敏感项解密后的值）。 */
+    /** 读取全部设置（含敏感项解密后的值）；对敏感项逐条审计。 */
     async getAllSettings() {
       const rows = await repository.getAll();
       const out = {};
       for (const row of rows) {
         const revealed = await repository.reveal(row);
+        if (row.is_encrypted) {
+          logger.info('sensitive setting read', { key: row.key });
+        }
         let value = revealed.value;
         if (typeof value === 'string') {
           try {
@@ -66,9 +91,7 @@ export function createSettingsService({ repository, cache, logger, env }) {
      * value 为对象时序列化为 JSON 存储；敏感 key 自动加密。
      */
     async setSetting(key, value) {
-      if (typeof key !== 'string' || key.length === 0 || key.length > 200) {
-        throw new AppError('VALIDATION_ERROR', { status: 400, details: { key: 'invalid key' } });
-      }
+      assertValidKey(key);
       const isEncrypted = ENCRYPTED_SETTING_KEYS.includes(key);
       const raw = typeof value === 'string' ? value : JSON.stringify(value);
       const { updatedAt } = await repository.set(key, raw, { isEncrypted });

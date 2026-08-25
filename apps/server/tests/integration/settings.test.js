@@ -60,8 +60,19 @@ test('non-sensitive settings stored in plaintext', async () => {
 });
 
 test('missing setting returns 404', async () => {
-  const res = await authed(app, '/api/settings/no-such-key', { token });
+  const res = await authed(app, '/api/settings/settings:missing', { token });
   assert.equal(res.status, 404);
   assert.equal(res.json.error.code, 'SETTINGS_NOT_FOUND');
+});
+
+test('malformed setting key is rejected with 400', async () => {
+  // 无 <domain>:<name> 形态的 key 一律 400（S-05 格式白名单）
+  const read = await authed(app, '/api/settings/no-such-key', { token });
+  assert.equal(read.status, 400);
+  assert.equal(read.json.error.code, 'VALIDATION_ERROR');
+  const put = await authed(app, '/api/settings/..%2F..%2Fetc', { token, method: 'PUT', body: { value: 'x' } });
+  assert.equal(put.status, 400);
+  const dotPut = await authed(app, '/api/settings/settings:display:extra', { token, method: 'PUT', body: { value: 'x' } });
+  assert.equal(dotPut.status, 400);
 });
 
