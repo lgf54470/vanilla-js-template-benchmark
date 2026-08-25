@@ -116,7 +116,7 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
   const chatPublicApi = createChatPublicApi({ service: chatService });
   const chatRoutes = createChatRoutes({ service: chatService, logger: log });
 
-  const dashboardService = createDashboardService({ notesPublicApi, chatPublicApi, logger: log });
+  const dashboardService = createDashboardService({ notesPublicApi, chatPublicApi, logger: log, cache: ttlCache });
   const dashboardRoutes = createDashboardRoutes({ service: dashboardService });
 
   // ---------- 鉴权装配 ----------

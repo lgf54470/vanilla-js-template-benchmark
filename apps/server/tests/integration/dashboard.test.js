@@ -39,6 +39,14 @@ test('overview reflects notes and chat activity', async () => {
   assert.equal(data.chat.recentMessages.length, 2);
 });
 
+test('overview is cached within TTL', async () => {
+  const first = (await authed(app, '/api/dashboard/overview', { token })).json.data;
+  const second = (await authed(app, '/api/dashboard/overview', { token })).json.data;
+  // 5s TTL 内第二次请求应命中缓存：generatedAt 相同（未被重新计算）
+  assert.equal(second.generatedAt, first.generatedAt);
+  assert.deepEqual(second, first);
+});
+
 test('dashboard requires auth', async () => {
   const res = await app.request('/api/dashboard/overview');
   assert.equal(res.status, 401);
