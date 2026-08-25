@@ -64,7 +64,14 @@ export function createSettingsService({ api, logger, sync, onChange, onLocaleCha
       }
     }
     // keys 透传给 shell 的 onSettingsChanged，驱动局部重建（侧边栏/顶栏/设置面板）
-    if (!opts.noRerender) onChange?.({ full: false, keys: Object.keys(patch) });
+    if (!opts.noRerender) {
+      onChange?.({ full: false, keys: Object.keys(patch) });
+      // 广播给内容区视图（如 Settings 子页）：外观/主题/侧边栏/通知等控件由 shell 或
+      // 模块委托处理后，设置页据此重渲染当前页（输入事件走 noRerender，不触发）。
+      if (typeof document !== 'undefined') {
+        document.dispatchEvent(new CustomEvent('app:settingschanged', { detail: { keys: Object.keys(patch) } }));
+      }
+    }
   }
 
   /** 写设置字段（路径如 profile.email / account.dob / notifications.mobile），自定义控件也可复用。 */
