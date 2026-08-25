@@ -135,6 +135,8 @@ for (const file of files) {
   const isLogger = relPath.includes('/core/logger/');
   const isApiClient = relPath.includes('/core/api-client/');
   const isTheme = relPath.includes('/core/theme/');
+  // core/settings 是设置内核（外观/工作空间/配置文件，参考项目存 localStorage），允许直读写；会话令牌仍只走 api-client
+  const isSettingsKernel = relPath.includes('/core/settings/');
   const isI18n = relPath.includes('/core/i18n/');
   const isDbAdapter = relPath.includes('/core/adapters/db/');
   const isRepository = /repository[\w.-]*\.js$/.test(relPath);
@@ -147,8 +149,8 @@ for (const file of files) {
       err(file, '裸 fetch( 只允许出现在 core/api-client 与 core/i18n（模块请经由自己的 api.js → core/api-client）');
     }
     const storage = /\b(localStorage|sessionStorage)\b/.test(source);
-    if (storage && !isApiClient && !isTheme) {
-      err(file, '禁止直接读写 localStorage/sessionStorage（会话令牌只能经 core/api-client，AGENTS.md § 9；core/theme 主题偏好除外）');
+    if (storage && !isApiClient && !isTheme && !isSettingsKernel) {
+      err(file, '禁止直接读写 localStorage/sessionStorage（会话令牌只能经 core/api-client，AGENTS.md § 9；core/theme 主题偏好与 core/settings 设置内核除外）');
     }
     const popups = /\b(alert|confirm|prompt)\s*\(/.test(source);
     if (popups) err(file, '禁止 alert/confirm/prompt，改用 shared/components/composed/{Dialog,ConfirmDialog,Toast}');

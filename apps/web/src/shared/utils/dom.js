@@ -45,6 +45,10 @@ export function h(tag, props = {}, ...children) {
         Object.assign(node.dataset, value);
       } else if (key === 'className' || key === 'class') {
         node.className = value;
+      } else if (key === 'innerHTML') {
+        // 调用方保证为静态模板或已转义内容（图标 SVG / escHtml 结果），
+        // 与 renderSafeHTML 同一约定；禁止未经转义的用户输入。
+        node.innerHTML = value;
       } else if (key === 'htmlFor') {
         node.setAttribute('for', value);
       } else if (value === true) {

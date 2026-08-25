@@ -61,3 +61,81 @@ export function hasIcon(name) {
 }
 
 export const ICON_NAMES = Object.freeze(Object.keys(ICONS));
+
+/* ============================================================
+ * 移植自 html-template js/core/icons.js（lucide v0.525.0）：
+ * - LUCIDE_ICONS 节点数据 → iconSvg(name, attrs) SVG 字符串；
+ * - 预览图标（主题/侧边栏/布局示意）→ previewIcon(name, className)。
+ * 新 Shell（sidebar/header/设置面板）与后续移植模块统一使用 iconSvg。
+ * ============================================================ */
+
+import { LUCIDE_ICONS } from './lucide-data.js';
+import { PREVIEW_ICONS } from './preview-icons.js';
+
+export const LUCIDE_BASE_ATTRS = {
+  xmlns: 'http://www.w3.org/2000/svg',
+  width: '24',
+  height: '24',
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': '2',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+};
+
+/** 图标别名：补齐各模块用到的语义图标（映射到 lucide 集内最接近的图形）。 */
+export const ICON_ALIASES = {
+  archive: 'package',
+  bot: 'brain-circuit',
+  brain: 'brain-circuit',
+  'circle-x': 'circle-off',
+  'ellipsis-vertical': 'ellipsis',
+  'file-text': 'scroll-text',
+  hash: 'list-filter',
+  image: 'image-plus',
+  'loader-circle': 'rotate-ccw',
+  pin: 'circle-arrow-up',
+  'plug-zap': 'wrench',
+  'refresh-cw': 'rotate-ccw',
+  square: 'x',
+  trash: 'trash-2',
+  upload: 'download',
+};
+
+/** lucide 图标名 → SVG 字符串（未知图标返回空串，与参考项目一致）。 */
+export function iconSvg(name, attrs) {
+  const key = ICON_ALIASES[name] || name;
+  const node = LUCIDE_ICONS[key];
+  if (!node) return '';
+  const merged = { ...LUCIDE_BASE_ATTRS, ...(attrs || {}) };
+  const svgAttrs = Object.keys(merged)
+    .map((k) => `${k}="${merged[k]}"`)
+    .join(' ');
+  const inner = node
+    .map((item) => {
+      const tag = item[0];
+      const a = item[1] || {};
+      const attrsStr = Object.keys(a)
+        .map((k) => `${k}="${String(a[k]).replace(/"/g, '&quot;')}"`)
+        .join(' ');
+      return `<${tag} ${attrsStr}></${tag}>`;
+    })
+    .join('');
+  return `<svg ${svgAttrs}>${inner}</svg>`;
+}
+
+/** 预览图标（主题/侧边栏/布局示意）→ SVG 字符串。 */
+export function previewIcon(name, className) {
+  const inner = PREVIEW_ICONS[name] || '';
+  return `<svg viewBox="0 0 79.86 51.14" class="block w-16 ${className || ''}">${inner}</svg>`;
+}
+
+/** 是否有该 lucide 图标。 */
+export function hasLucideIcon(name) {
+  const key = ICON_ALIASES[name] || name;
+  return Object.prototype.hasOwnProperty.call(LUCIDE_ICONS, key);
+}
+
+/** lucide 图标名集合。 */
+export const LUCIDE_ICON_NAMES = Object.freeze(Object.keys(LUCIDE_ICONS));
