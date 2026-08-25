@@ -17,6 +17,9 @@ import { createSettingsService } from './core/settings/service.js';
 import { createSettingsSync } from './core/settings/sync.js';
 import { moduleRegistry } from './app.js';
 import { AppShell } from './layout/app-shell.js';
+// 全局 data-tip 提示气泡（body 级 fixed 浮层，顶栏/侧边栏/批量操作栏通用）：
+// 副作用仅安装一次全局事件委托；样式在 layout/shell.css 的 .ui-tip。
+import './shared/components/composed/tooltip.js';
 
 // 共享层样式（小体积，首屏一次加载；模块样式各自懒加载）
 await Promise.all([

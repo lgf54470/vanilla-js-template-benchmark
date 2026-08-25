@@ -4,9 +4,10 @@
  */
 
 import dashboard from './modules/dashboard/module.config.js';
+import tasks from './modules/tasks/module.config.js';
 import notes from './modules/notes/module.config.js';
 import chat from './modules/chat/module.config.js';
 import settings from './modules/settings/module.config.js';
 
 /** 按 order 升序排列的模块清单（侧边栏顺序）。 */
-export const moduleRegistry = [dashboard, notes, chat, settings].sort((a, b) => a.order - b.order);
+export const moduleRegistry = [dashboard, tasks, notes, chat, settings].sort((a, b) => a.order - b.order);

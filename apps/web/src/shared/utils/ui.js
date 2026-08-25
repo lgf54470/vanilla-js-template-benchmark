@@ -7,6 +7,9 @@
 
 import { iconSvg, previewIcon } from '../icons/index.js';
 import { AVATAR_ICONS } from '../../core/settings/defaults.js';
+// 搜索框公共组件（HTML + 全局行为委托），见 shared/components/composed/search-input.js；
+// 这里仅转发保持 App.ui facade 契约（参考项目 App.ui.searchInput 同属 ui 门面）
+export { searchInputHtml } from '../components/composed/search-input.js';
 
 /** 拼接 HTML class 属性值：转义双引号，避免破坏 HTML 属性边界。 */
 export function cn(...parts) {
