@@ -138,14 +138,20 @@ export function createNotesRepository(db) {
 
     // ---------- 关联 ----------
 
-    /** 批量写入笔记-标签关联（忽略已存在的）。 */
+    /**
+     * 批量写入笔记-标签关联（忽略已存在的）。
+     * 单条多值 INSERT（而非循环内逐条 db.run），避免 N+1 写放大
+     * （ARCHITECTURE.md § 6.5“循环体内禁止 DB 调用”）；
+     * 调用方已处于事务内，D1/Turso 下整条语句经 batch 原子提交。
+     */
     async linkTags(noteId, tagIds) {
+      if (tagIds.length === 0) return;
+      const values = tagIds.map(() => '(?, ?)').join(', ');
+      const params = [];
       for (const tagId of tagIds) {
-        await db.run(
-          'INSERT OR IGNORE INTO notes_data_tags (note_id, tag_id) VALUES (?, ?)',
-          [noteId, tagId],
-        );
+        params.push(noteId, tagId);
       }
+      await db.run('INSERT OR IGNORE INTO notes_data_tags (note_id, tag_id) VALUES ' + values, params);
     },
 
     async unlinkAllTags(noteId) {
