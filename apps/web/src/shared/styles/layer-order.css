@@ -31,7 +31,11 @@
  *   吞掉文件末尾的 `@layer old;`，导致 old 层退化为由后续 `@layer old{}` 块首次声明、
  *   排到最高优先级（实测全站按钮背景/边框被清空）。引用含路径的示例时用
  *   `modules/<module>/styles.css` 这类写法，避免出现该字符序列。
- * - 新增 **reset / element 选择器 / 旧工具类** → 包进 `@layer old`。
+ * - 新增 **reset / element 选择器 / 旧工具类** → 包进 `@layer old`，但 **reset 禁止给正文元素
+ *   （`p`/`h1..h4`/`li` 等）写显式 `color`**——通用元素选择器会切断容器继承，使深色/非默认背景
+ *   容器内的文字被强制回退成 `--foreground` 并与背景同色（chats 用户气泡曾因此深底黑字不可见；
+ *   `body` 已设默认前景色，裸正文元素靠继承天然有色，reset 只做结构性清零）。详见
+ *   `docs/bug/2026-08-26-base-reset-p-foreground-traps-text-in-dark-containers.md`。
  * - 禁止再往 old 里塞组件类。
  *
  * 注意：@layer 的相对顺序由“首次出现”决定，因此本文件必须最先被引入。

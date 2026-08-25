@@ -366,13 +366,14 @@ old → properties → theme → base → components → utilities
 | `primitives.css` / `composed.css` / `layout.css` / `layout/shell.css` | `@layer components` | 组件类（`.fb-btn`/`.fb-dialog`/`.ui-search` 等）—— 压过 base reset，又允许 utilities 覆盖 |
 | `modules/*/styles.css`（模块私有） | 非 layer | 直接加载，非 layer 压过一切（不与设计系统工具类同名即可） |
 
-三条不可违背的原则（两次事故换来的教训，详见 `docs/bug/2026-08-26-css-layer-components-vs-base-reset.md`）：
+四条不可违背的原则（事故换来的教训，详见 `docs/bug/2026-08-26-css-layer-components-vs-base-reset.md` 与 `docs/bug/2026-08-26-base-reset-p-foreground-traps-text-in-dark-containers.md`）：
 
 1. **层序优先于特异性**：`@layer base` 的 `input{font:inherit}`、`*,:before,:after{padding:0}`、`button{background-color:#0000;border-radius:0}` 会按层序压过 `@layer old` 里**任何**再具体的组件类。组件类（按钮/弹窗/搜索框/表格行）必须放 `@layer components` 或非 layer，**严禁进 `@layer old`**；只有 reset/变量/旧工具类才属于 old。
 2. **CSS 注释陷阱**：注释里出现字面 `*/` 序列会提前闭合块注释，吞掉 `layer-order.css` 末尾的 `@layer old;` 锚点 → old 层退化为由后续 `@layer old{}` 块首次声明（排到最高优先级）→ 全站按钮/弹窗被 base reset 清空。引用路径时用 `modules/<module>/styles.css` 写法；改动锚点后必须验证 `link[href*=layer-order].sheet.cssRules.length > 0`。
 3. **挂载点高度链**：app.css 只给参考项目的 `#app` 设了 `height:100%`，本项目挂 `#root` —— `base.css` 里的 `#root{height:100%}` 不可删，否则 shell 的 `h-full` 高度链断裂、内部滚动失效、底部内容（分页等）溢出视口不可达（见 `docs/bug/2026-08-26-root-height-chain-breaks-scroll.md`）。
+4. **reset 禁止给正文元素写显式 `color`，颜色一律交给继承**：`base.css`（`@layer old`）里曾经有 `p { color: var(--color-foreground) }`（`h1..h4` 同款）——它是通用 `p`/`h` 元素选择器，即便在最低优先级层，也会波及全站所有正文元素，**切断容器继承**。一旦某 `<p>` 位于深色/非默认背景的容器内（用户消息气泡、深色卡片、tooltip 等），文字被强制回退到 `--foreground` 深色，与深色容器背景**同色不可见**。它本身是冗余的——`body` 已设 `color: var(--foreground)`，裸 `<p>`/`<h1..>` 靠继承天然获得默认前景色。因此：body/内容区容器负责设 `color`，正文元素靠**继承**；**严禁在 base reset 里给 `p/h1..h4/li` 等正文元素写显式 `color`**。reset 只做结构性清零（margin/box-sizing），颜色归语义化容器规则（见 `docs/bug/2026-08-26-base-reset-p-foreground-traps-text-in-dark-containers.md`）。
 
-诊断手法备忘：遍历 CSSOM 判嵌套一律用 `r.cssRules && r.cssRules.length`（`CSSStyleRule` 也有空的 `cssRules`，只判 truthy 会永远读不到规则）；怀疑层序时用成对注入探针（`@layer a{...}` vs `@layer b{...}` + 一个 div）实测谁胜出，不要只靠代码推断。
+诊断手法备忘：遍历 CSSOM 判嵌套一律用 `r.cssRules && r.cssRules.length`（`CSSStyleRule` 也有空的 `cssRules`，只判 truthy 会永远读不到规则）；怀疑层序时用成对注入探针（`@layer a{...}` vs `@layer b{...}` + 一个 div）实测谁胜出，不要只靠代码推断。写选择器覆盖“自身带目标类”的元素（如气泡类同时是 `chat-md`、文字是直接子级）前，先用 `parentElement === target` 确认 DOM 层结构，不要凭类名猜层级——隔层多写一个祖先选择器会永远不命中、连 `!important` 也不生效。
 
 **"三段式"深色模式**：`data-theme-pref` 存三种状态 `system | dark | light`（存于 `app_settings` 的 `settings:display`），实际生效的 `data-theme` 由 `core/theme` 计算：`system` 时监听 `matchMedia('(prefers-color-scheme: dark)')`。为避免首屏闪烁（FOUC），`index.html` 内联一段极小的阻塞脚本，先同步读取 `localStorage` 缓存值设置 `data-theme`，随后再用服务端 `app_settings` 的值做最终校准（服务端为准，本地仅做首屏乐观展示）。
 

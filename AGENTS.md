@@ -135,7 +135,8 @@
 - **新增组件/模块私有类（按钮、弹窗、搜索框、表格行等）→ 包进 `@layer components`，或模块 `styles.css` 直接非 layer；严禁放进 `@layer old`。** 层序优先于特异性：`@layer base` 的 element reset（`input{font:inherit}`、`*,:before,:after{padding:0}`、`button{background-color:#0000;border-radius:0}`）会按层序清空 old 里再具体的组件类——实测搜索框 padding/边框/字号被清、图标与文字重叠、全站按钮背景消失。只有 reset / design token / 旧工具类才属于 `@layer old`（tokens/base/utilities.css）。
 - **`shared/styles/layer-order.css` 是层序锚点，必须最先加载；注释中禁止出现字面 `*/` 序列**（引用路径用 `modules/<module>/styles.css` 写法）——否则会提前闭合块注释、吞掉文件末尾的 `@layer old;`，old 层退化为最高优先级（全站样式事故）。改动后必须验证 `document.querySelector('link[href*=layer-order]').sheet.cssRules.length > 0`。
 - **`base.css` 里的 `#root{height:100%}` 不可删**：app.css 只给参考项目的 `#app` 设了高度，删掉会让 shell 内部滚动失效、分页等底部内容溢出视口（下拉菜单被裁切）。
-- 诊断手法：遍历 CSSOM 判嵌套用 `r.cssRules && r.cssRules.length`（`CSSStyleRule` 也有空的 `cssRules`，只判 truthy 会永远读不到规则）；怀疑层序时用成对注入探针（`@layer a{...}` vs `@layer b{...}` + 一个 div）实测谁胜出，不要只靠代码推断。
+- **reset 禁止给正文元素写显式 `color`，颜色交给继承**：base.css 里曾有过 `p{color:var(--color-foreground)}`（`h1..h4` 同款）——它是通用 `p`/`h` 元素选择器，即便在 `@layer old` 也会波及全站所有正文元素、切断容器继承。一旦 `<p>` 位于深色/非默认背景容器内，文字被强制回退成 `--foreground` 深色，与深色容器背景同色不可见（chats 用户气泡曾因此深底黑字）。`body` 已设默认前景色，裸正文元素靠继承天然有色，故 reset **只做结构性清零，严禁给 `p/h1..h4/li` 写显式 `color`**；颜色归 `body`/容器语义规则（详见 `docs/bug/2026-08-26-base-reset-p-foreground-traps-text-in-dark-containers.md`）。
+- 诊断手法：遍历 CSSOM 判嵌套用 `r.cssRules && r.cssRules.length`（`CSSStyleRule` 也有空的 `cssRules`，只判 truthy 会永远读不到规则）；怀疑层序时用成对注入探针（`@layer a{...}` vs `@layer b{...}` + 一个 div）实测谁胜出，不要只靠代码推断。写选择器覆盖“自身带目标类”的元素前，用 `parentElement === target` 确认 DOM 层结构（如气泡类同时是 `chat-md`、文字是直接子级），隔层多写一个祖先选择器会永远不命中、连 `!important` 也不生效。
 
 ## 8. 数据库变更流程
 

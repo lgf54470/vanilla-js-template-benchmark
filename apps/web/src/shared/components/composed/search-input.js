@@ -8,7 +8,7 @@
  *   document 级 input 委托自动生效（如 tasks 的 data-task-search 过滤），无需额外接线。
  *
  * 用法：
- *   import { searchInputHtml } from '../../../../shared/components/composed/search-input.js';
+ *   import { searchInputHtml } from './search-input.js'（同目录相对引用；别处经构建解析）
  *   searchInputHtml({ placeholder, value, attrs, class, clearLabel })
  *
  * 样式在 shared/styles/composed.css 的 .ui-search*（@layer components，见 AGENTS.md § 7 层序红线）；

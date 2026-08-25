@@ -49,11 +49,6 @@ h3,
 h4 {
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
-  color: hsl(var(--color-foreground));
-}
-
-p {
-  color: hsl(var(--color-foreground));
 }
 
 a {
