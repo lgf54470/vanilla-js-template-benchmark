@@ -1,36 +1,18 @@
 /**
  * shared/components/composed/toast —— 全局轻提示（替代 window.alert，AGENTS.md 红线 8）。
  *
+ * 单一实现收敛：toast 的唯一实现是 shared/utils/ui.js 的 `toast(message, type)`
+ * （移植自参考项目 js/core/ui.js，shadcn sonner 风格）。本文件保留
+ * `.show({ title, description, variant })` 对象式 API 作为兼容层，
+ * 内部委托 ui.toast()，避免 notes/chat 等旧模块出现两套 toast 并存。
+ *
  * 用法：toast.show({ title, description, variant: 'success'|'error'|'info'|'warning' });
- * 自动挂载到浮层通道，3.5s 后自动消失，可手动关闭。
  */
-
-import { h } from '../../utils/dom.js';
-import { ensureOverlayRoot } from './overlay.js';
+import { toast as uiToast } from '../../utils/ui.js';
 
 export const toast = {
-  show({ title = '', description = '', variant = 'info', duration = 3500 }) {
-    const root = ensureOverlayRoot();
-    let container = root.querySelector('.fb-toast-container');
-    if (!container) {
-      container = h('div', { class: 'fb-toast-container' });
-      root.appendChild(container);
-    }
-
-    const item = h('div', {
-      class: `fb-toast fb-toast--${variant}`,
-      role: 'status',
-    }, [
-      h('div', { class: 'fb-toast__content' }, [
-        title ? h('p', { class: 'fb-toast__title' }, title) : null,
-        description ? h('p', { class: 'fb-toast__description' }, description) : null,
-      ]),
-      h('button', { class: 'fb-toast__close', 'aria-label': 'dismiss', onClick: () => item.remove() }, '×'),
-    ]);
-    container.appendChild(item);
-
-    const timer = setTimeout(() => item.remove(), duration);
-    item.addEventListener('click', () => clearTimeout(timer));
-    return item;
+  show({ title = '', description = '', variant = 'info' } = {}) {
+    const message = [String(title), description ? String(description) : ''].filter(Boolean).join(' · ');
+    return uiToast(message, variant === 'error' ? 'error' : 'default');
   },
 };
