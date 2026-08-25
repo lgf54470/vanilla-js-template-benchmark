@@ -386,9 +386,9 @@ store.subscribe('notes', (state) => { /* 重渲染相关组件 */ });
 ### 5.6 i18n 系统
 
 - 全局公共文案（导航、通用按钮、错误提示）：`core/i18n/locales/{zh-CN,zh-TW,en}.json`。
-- 模块私有文案：`modules/<id>/locales/{zh-CN,zh-TW,en}.json`，随模块懒加载一起按需拉取，不拖慢首屏。
+- 模块私有文案：`modules/<id>/locales/{zh-CN,zh-TW,en}.json`。侧边栏菜单需要全部模块的 `menu.*` 标签，启动时预载所有模块语言文件（体积小）；业务文案仍随模块懒加载按需拉取。
 - `t(key, params)` 是一个 ~40 行的极简实现，日期/数字/相对时间格式化一律委托给原生 `Intl.DateTimeFormat` / `Intl.NumberFormat` / `Intl.RelativeTimeFormat`，**不引入任何 i18n 库**。
-- 当前语言存于 `app_settings.settings:display.locale`，切换后更新 `<html lang>` 并广播 `i18n:locale-changed` 事件，各模块自行决定是否需要重渲染。
+- 当前语言存于 `app_settings.settings:display.locale`，切换后更新 `<html lang>` 并广播 `i18n:locale-changed` 事件。**持有渲染后文案的一方必须订阅该事件并重建**（layout 侧边栏/顶栏、各模块视图）；最稳妥是文案一律经 `t()` 惰性求值、不缓存翻译结果。
 
 ### 5.7 API 通信层
 
@@ -774,8 +774,8 @@ jobs:
 - **设置 KV（§ 6.3）**：`app_settings` key 必须 `<domain>:<name>`，敏感项登记加密清单。
 - **日志（§ 6.6）**：敏感字段名自动脱敏；敏感数据只放 fields，不拼进 message。
 - **数据与查询（§ 6.3、§ 6.5）**：SQL 参数化；敏感字段加密；游标分页；列表带 LIMIT；禁 N+1 与循环内 DB 调用；统计走 TTL 缓存。
-- **前端渲染（§ 10）**：禁裸 `innerHTML`/`alert/confirm/prompt`；`bindSlice` 传选择器；写操作本地更新不整表重拉。
-- **文档同步（§ 11）**：架构级取舍写 ADR；疑难 Bug 写 `docs/bug/`；性能超预算写 `docs/perf/`。
+- **前端渲染（§ 10）**：禁裸 `innerHTML`/`alert/confirm/prompt`；`bindSlice` 传选择器；写操作本地更新不整表重拉；同一视图内同一资源只发一次读请求（多组件复用 Promise）。
+- **文档同步（§ 11）**：架构级取舍写 ADR；疑难 Bug 写 `docs/bug/`；性能超预算写 `docs/perf/`；默认密码/种子/环境变量语义变更同步 README 与 `docs/deploy/`（默认密码漂移先例）。
 
 ## 14. 附录
 
