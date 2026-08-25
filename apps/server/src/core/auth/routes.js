@@ -21,6 +21,7 @@ import { requiredString } from '../http/validate.js';
  *   signToken: (payload: object, secret: Uint8Array, ttlMs: number) => Promise<{ token: string; expiresAt: number }>;
  *   tokenSecret: Uint8Array;
  *   bruteForce: { isLocked: (ip: string) => boolean; registerFailure: (ip: string) => number; reset: (ip: string) => void };
+ *   revokeToken: (jti: string, expiresAt: number) => void;
  *   logger: object;
  *   localizeError: (code: string, locale: string) => string;
  *   resolveLocale: (c: object) => string;
@@ -34,6 +35,7 @@ export function createAuthRoutes(deps) {
     signToken,
     tokenSecret,
     bruteForce,
+    revokeToken,
     logger,
     localizeError,
     resolveLocale,
@@ -81,6 +83,18 @@ export function createAuthRoutes(deps) {
     const { token, expiresAt } = await signToken({ sid: crypto.randomUUID(), dur: duration }, tokenSecret, ttlMs);
     logger.info('login succeeded', { ip, traceId });
     return ok(c, { token, expiresAt }, 200);
+  });
+
+  // 登出：需要有效令牌（非公开路径，走全局鉴权中间件）；把当前令牌的 jti 加入
+  // 撤销黑名单，使该令牌在服务端立即失效（S-04）。
+  app.post('/logout', async (c) => {
+    const traceId = c.get('traceId');
+    const session = c.get('session');
+    if (session?.jti && typeof session.exp === 'number') {
+      revokeToken(session.jti, session.exp);
+      logger.info('session revoked on logout', { traceId });
+    }
+    return ok(c, { loggedOut: true });
   });
 
   return app;

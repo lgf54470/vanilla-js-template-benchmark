@@ -36,6 +36,7 @@ import { createAuthMiddleware } from './core/auth/middleware.js';
 import { signToken, verifyToken, parseSecret } from './core/auth/tokens.js';
 import { hashPassword, verifyPassword } from './core/auth/password.js';
 import { BruteForceGuard } from './core/auth/brute-force.js';
+import { TokenRevocation } from './core/auth/revocation.js';
 import {
   requestIdMiddleware,
   securityHeadersMiddleware,
@@ -102,6 +103,8 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
   const bruteForce = new BruteForceGuard(
     Number.isFinite(maxFailures) ? { maxFailures } : {},
   );
+  /** 服务端令牌撤销（jti 黑名单，内存有界；登出后令牌立即失效，S-04）。 */
+  const revocation = new TokenRevocation();
 
   /**
    * 密码哈希：仅从环境变量 AUTH_PASSWORD_HASH 读取，永不写入数据库。
@@ -132,10 +135,17 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
     localizeError: localizer.localizeError,
     resolveLocale: localizer.resolveLocale,
     clientIp: createClientIp(readEnvFn),
+    revokeToken: (jti, expiresAt) => revocation.revoke(jti, expiresAt),
   });
 
   const authMiddleware = createAuthMiddleware({
-    verifyToken: (token) => verifyToken(token, secret),
+    // 校验通过后还需检查 jti 是否已被撤销（登出即失效）
+    verifyToken: async (token) => {
+      const payload = await verifyToken(token, secret);
+      if (!payload) return null;
+      if (revocation.isRevoked(payload.jti, Date.now())) return null;
+      return payload;
+    },
     localizeError: localizer.localizeError,
     resolveLocale: localizer.resolveLocale,
     exemptPaths: PUBLIC_PATHS,

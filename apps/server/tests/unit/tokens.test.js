@@ -39,3 +39,39 @@ test('malformed token rejected', async () => {
   assert.equal(await verifyToken('', SECRET), null);
   assert.equal(await verifyToken(null, SECRET), null);
 });
+
+test('each token carries a unique jti (for revocation)', async () => {
+  const a = await signToken({ sid: 's1', dur: '4h' }, SECRET, 3600_000);
+  const b = await signToken({ sid: 's1', dur: '4h' }, SECRET, 3600_000);
+  const pa = await verifyToken(a.token, SECRET);
+  const pb = await verifyToken(b.token, SECRET);
+  assert.ok(pa.jti);
+  assert.equal(typeof pa.jti, 'string');
+  assert.notEqual(pa.jti, pb.jti);
+  assert.equal(pa.dur, '4h');
+});
+
+test('token with invalid dur is rejected even if signature is valid', async () => {
+  // 手工构造签名有效的畸形 payload（dur 非法），验证防御性校验
+  const enc = new TextEncoder();
+  const b64url = (bytes) =>
+    btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const header = b64url(enc.encode(JSON.stringify({ alg: 'HS256' })));
+  const body = b64url(enc.encode(JSON.stringify({ sid: 's1', dur: 'not-a-duration', jti: 'j1', exp: Date.now() + 3600_000 })));
+  const key = await crypto.subtle.importKey('raw', SECRET, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(`${header}.${body}`)));
+  const forged = `${header}.${body}.${b64url(sig)}`;
+  assert.equal(await verifyToken(forged, SECRET), null);
+});
+
+test('token missing jti is rejected', async () => {
+  const enc = new TextEncoder();
+  const b64url = (bytes) =>
+    btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const header = b64url(enc.encode(JSON.stringify({ alg: 'HS256' })));
+  const body = b64url(enc.encode(JSON.stringify({ sid: 's1', dur: '4h', exp: Date.now() + 3600_000 })));
+  const key = await crypto.subtle.importKey('raw', SECRET, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(`${header}.${body}`)));
+  const forged = `${header}.${body}.${b64url(sig)}`;
+  assert.equal(await verifyToken(forged, SECRET), null);
+});

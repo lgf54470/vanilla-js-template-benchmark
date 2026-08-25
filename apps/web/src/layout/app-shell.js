@@ -30,6 +30,7 @@ export class AppShell {
   async init() {
     await loadStylesheet(new URL('./app-shell.css', import.meta.url).href);
     this.cleanups.push(this.ctx.eventBus.on('auth:session-expired', () => this.showLogin()));
+    this.cleanups.push(this.ctx.eventBus.on('auth:logged-out', () => this.showLogin()));
     this.cleanups.push(this.ctx.eventBus.on('auth:logged-in', () => this.showApp()));
     // 语言切换后刷新侧边栏/顶栏文案与页面标题（ARCHITECTURE.md § 5.6）
     this.cleanups.push(this.ctx.eventBus.on('i18n:locale-changed', () => this.onLocaleChanged()));

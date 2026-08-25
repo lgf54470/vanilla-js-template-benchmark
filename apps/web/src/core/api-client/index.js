@@ -125,11 +125,21 @@ export function createApiClient({ baseUrl = '', storage, eventBus, logger, fetch
       return record;
     },
 
-    /** 退出：清除会话并广播 auth:logged-out。 */
-    logout() {
-      clearSession();
-      sessionExpiredEmitted = false;
-      bus.emit('auth:logged-out', {});
+    /**
+     * 退出：通知服务端撤销令牌（POST /api/auth/logout，jti 黑名单，S-04），
+     * 无论撤销成功与否都清除本地会话并广播 auth:logged-out。
+     */
+    async logout() {
+      const record = readSession();
+      try {
+        if (record?.token) await request('/api/auth/logout', { method: 'POST' });
+      } catch {
+        /* 撤销失败（如令牌已过期/网络异常）不阻塞本地登出 */
+      } finally {
+        clearSession();
+        sessionExpiredEmitted = false;
+        bus.emit('auth:logged-out', {});
+      }
     },
 
     /** 当前会话记录（未登录或已过期返回 null）。 */

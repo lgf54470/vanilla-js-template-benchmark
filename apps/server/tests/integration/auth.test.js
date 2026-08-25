@@ -130,3 +130,32 @@ test('error messages are localized by x-locale header', async () => {
   const json = await res.json();
   assert.equal(json.error.message, 'Not authenticated or session expired');
 });
+
+test('logout revokes the token server-side', async () => {
+  const { token } = await login(app);
+  // 撤销前可用
+  let res = await app.request('/api/notes', { headers: { 'x-auth-password': token } });
+  assert.equal(res.status, 200);
+  // 登出：服务端把 jti 加入黑名单
+  res = await app.request('/api/auth/logout', { method: 'POST', headers: { 'x-auth-password': token } });
+  assert.equal(res.status, 200);
+  const json = await res.json();
+  assert.equal(json.data.loggedOut, true);
+  // 撤销后同一令牌立即 401
+  res = await app.request('/api/notes', { headers: { 'x-auth-password': token } });
+  assert.equal(res.status, 401);
+  const denied = await res.json();
+  assert.equal(denied.error.code, 'AUTH_UNAUTHORIZED');
+});
+
+test('logout without token returns 401', async () => {
+  const res = await app.request('/api/auth/logout', { method: 'POST' });
+  assert.equal(res.status, 401);
+});
+
+test('logout is idempotent: second logout of revoked token still 401', async () => {
+  const { token } = await login(app);
+  await app.request('/api/auth/logout', { method: 'POST', headers: { 'x-auth-password': token } });
+  const second = await app.request('/api/auth/logout', { method: 'POST', headers: { 'x-auth-password': token } });
+  assert.equal(second.status, 401);
+});

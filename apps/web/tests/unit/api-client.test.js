@@ -121,10 +121,38 @@ test('GET 网络失败重试耗尽后抛 NETWORK_ERROR', async () => {
   assert.equal(err.code, 'NETWORK_ERROR');
 });
 
-test('logout 清除会话并广播 auth:logged-out', async () => {
-  const { client, local, events } = makeClient({ fetchImpl: async () => jsonResponse({ ok: true, data: {} }) });
+test('logout 通知服务端撤销、清除会话并广播 auth:logged-out', async () => {
+  let logoutCalled = false;
+  const { client, local, events } = makeClient({
+    fetchImpl: async (url) => {
+      if (url === '/api/auth/login') {
+        return jsonResponse({ ok: true, data: { token: 'tok-1', expiresAt: Date.now() + 3600_000 } });
+      }
+      if (url === '/api/auth/logout') {
+        logoutCalled = true;
+        return jsonResponse({ ok: true, data: { loggedOut: true } });
+      }
+      return jsonResponse({ ok: true, data: {} });
+    },
+  });
   await client.login('secret', '8h');
-  client.logout();
+  await client.logout();
+  assert.equal(logoutCalled, true);
+  assert.equal(local.getItem('auth.session'), null);
+  assert.ok(events.some((e) => e.name === 'auth:logged-out'));
+});
+
+test('logout 撤销失败（令牌已过期/网络异常）仍清除本地会话', async () => {
+  const { client, local, events } = makeClient({
+    fetchImpl: async (url) => {
+      if (url === '/api/auth/login') {
+        return jsonResponse({ ok: true, data: { token: 'tok-1', expiresAt: Date.now() + 3600_000 } });
+      }
+      return jsonResponse({ ok: false, error: { code: 'NETWORK_ERROR', message: 'down' } }, 0);
+    },
+  });
+  await client.login('secret', '8h');
+  await client.logout();
   assert.equal(local.getItem('auth.session'), null);
   assert.ok(events.some((e) => e.name === 'auth:logged-out'));
 });

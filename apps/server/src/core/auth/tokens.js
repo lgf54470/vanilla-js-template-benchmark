@@ -10,6 +10,7 @@
  */
 
 import { constantTimeEqual } from './password.js';
+import { isDurationValid } from '../../../../../packages/contracts/error-codes.js';
 
 const enc = new TextEncoder();
 
@@ -56,13 +57,16 @@ async function sign(data, secret) {
 export async function signToken(payload, secret, ttlMs) {
   const header = toBase64Url(enc.encode(JSON.stringify({ alg: 'HS256' })));
   const exp = Date.now() + ttlMs;
-  const body = toBase64Url(enc.encode(JSON.stringify({ sid: payload.sid, dur: payload.dur, exp })));
+  // jti：唯一令牌 id，用于服务端撤销（core/auth/revocation.js，S-04）
+  const body = toBase64Url(enc.encode(JSON.stringify({ sid: payload.sid, dur: payload.dur, jti: crypto.randomUUID(), exp })));
   const sig = toBase64Url(await sign(`${header}.${body}`, secret));
   return { token: `${header}.${body}.${sig}`, expiresAt: exp };
 }
 
 /**
  * 校验会话令牌，返回 payload；无效/过期返回 null。
+ * 除签名与 exp 外，防御性校验 dur 必须为合法枚举、sid/jti 必须为短字符串，
+ * 拒绝任何畸形但签名有效的 payload（S-04）。
  * @param {string} token
  * @param {Uint8Array} secret
  * @returns {Promise<object|null>}
@@ -87,5 +91,8 @@ export async function verifyToken(token, secret) {
     return null;
   }
   if (typeof payload.exp !== 'number' || payload.exp <= Date.now()) return null;
-  return { sid: payload.sid, dur: payload.dur, exp: payload.exp };
+  if (!isDurationValid(payload.dur)) return null;
+  if (typeof payload.sid !== 'string' || payload.sid.length === 0 || payload.sid.length > 64) return null;
+  if (typeof payload.jti !== 'string' || payload.jti.length === 0 || payload.jti.length > 64) return null;
+  return { sid: payload.sid, dur: payload.dur, jti: payload.jti, exp: payload.exp };
 }
