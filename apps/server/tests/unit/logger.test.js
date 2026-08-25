@@ -26,13 +26,21 @@ test('parseCallFrame skips logger frames', () => {
 });
 
 test('redact masks sensitive fields recursively', () => {
-  const out = redact({ password: 'p', token: 't', apiKey: 'k', ok: 1, nested: { secret: 's', name: 'n' } });
+  const out = redact({ password: 'p', token: 't', apiKey: 'k', ip: '1.2.3.4', ok: 1, nested: { secret: 's', name: 'n' } });
   assert.equal(out.password, '[REDACTED]');
   assert.equal(out.token, '[REDACTED]');
   assert.equal(out.apiKey, '[REDACTED]');
+  assert.equal(out.ip, '[REDACTED]');
   assert.equal(out.ok, 1);
   assert.equal(out.nested.secret, '[REDACTED]');
   assert.equal(out.nested.name, 'n');
+});
+
+test('redact does not match ip inside ordinary words', () => {
+  const out = redact({ skip: 'x', trip: 'y', shipping: 'z' });
+  assert.equal(out.skip, 'x');
+  assert.equal(out.trip, 'y');
+  assert.equal(out.shipping, 'z');
 });
 
 test('formatFields skips undefined and serializes objects', () => {
@@ -41,6 +49,13 @@ test('formatFields skips undefined and serializes objects', () => {
   assert.ok(!s.includes('b='));
   assert.ok(!s.includes('c='));
   assert.ok(s.includes('d={"x":1}'));
+});
+
+test('formatFields redacts sensitive top-level fields (ip/token)', () => {
+  const s = formatFields({ ip: '203.0.113.7', token: 'abc', noteId: 'n1' });
+  assert.ok(s.includes('ip=[REDACTED]'));
+  assert.ok(s.includes('token=[REDACTED]'));
+  assert.ok(s.includes('noteId=n1'));
 });
 
 test('resolveLevel falls back to info for invalid values', () => {

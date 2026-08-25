@@ -90,20 +90,26 @@ export function formatFields(fields) {
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined || value === null) continue;
     let out;
-    if (typeof value === 'object') out = safeJson(value);
+    if (SENSITIVE_KEY_RE.test(key)) out = '[REDACTED]'; // 顶层字符串字段同样脱敏（如 ip）
+    else if (typeof value === 'object') out = safeJson(value);
     else out = String(value);
     parts.push(`${key}=${out}`);
   }
   return parts.length ? ` ${parts.join(' ')}` : '';
 }
 
-/** 敏感字段脱敏（AGENTS.md § 9：密码/token/API Key/密钥严禁进日志）。 */
+/**
+ * 敏感字段名匹配（AGENTS.md § 9：密码/token/API Key/密钥/IP 严禁进日志）。
+ * ip 用 \b 边界避免误伤 skip/trip 等普通字段。
+ */
+export const SENSITIVE_KEY_RE = /password|passwd|token|api[-_]?key|secret|authorization|cookie|\bip\b/i;
+
+/** 敏感字段脱敏（AGENTS.md § 9：密码/token/API Key/密钥/IP 严禁进日志）。 */
 export function redact(obj) {
   if (!obj || typeof obj !== 'object') return obj;
-  const SENSITIVE = /password|passwd|token|api[-_]?key|secret|authorization|cookie/i;
   const out = {};
   for (const [key, value] of Object.entries(obj)) {
-    if (SENSITIVE.test(key)) out[key] = '[REDACTED]';
+    if (SENSITIVE_KEY_RE.test(key)) out[key] = '[REDACTED]';
     else if (value && typeof value === 'object') out[key] = redact(value);
     else out[key] = value;
   }
