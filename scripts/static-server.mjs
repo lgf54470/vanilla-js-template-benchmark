@@ -28,16 +28,23 @@ export const STRICT_CSP =
   "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
 
 /**
- * @param {{ root: string; maxAge?: number; csp?: boolean }} opts
+ * @param {{ root: string; maxAge?: number; csp?: boolean; allowDotfiles?: boolean }} opts
  * @returns {(url: URL) => Promise<Response|null>} 未命中返回 null
  */
-export function createStaticHandler({ root, maxAge = 0, csp = true }) {
+export function createStaticHandler({ root, maxAge = 0, csp = true, allowDotfiles = false }) {
   const rootResolved = path.resolve(root);
 
   return async (url) => {
-    let pathname = decodeURIComponent(url.pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      return null; // 非法百分号编码（如 %zz）直接拒绝，避免抛错变 500
+    }
     if (pathname === '/') pathname = '/index.html';
     if (pathname.startsWith('/')) pathname = pathname.slice(1);
+    // 点文件（.env、.env.bak、.data、.git 等）一律拒绝：静态目录不应暴露任何隐藏/敏感文件
+    if (!allowDotfiles && pathname.split('/').some((seg) => seg.startsWith('.'))) return null;
     const filePath = path.normalize(path.join(rootResolved, pathname));
 
     // 路径穿越防护

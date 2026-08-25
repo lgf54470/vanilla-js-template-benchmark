@@ -3,7 +3,8 @@
  * scripts/dev.mjs —— 本地开发服务器（单进程：API + 静态资源同源）。
  *
  * - 启动时自动应用迁移并幂等写入种子数据（settings:display / 密码哈希）；
- * - /api/* 与 /api/health 走 Hono app；其余请求按仓库根目录提供静态资源；
+ * - /api/* 与 /api/health 走 Hono app；其余请求仅从 apps/web 与 /packages 提供静态资源
+ *   （安全：不把仓库根目录暴露为静态根，防止下载 .env/.data 等敏感文件）；
  * - 同源部署消除 CORS，E2E 也直接跑在这个进程上。
  *
  * 生产部署见 docs/deploy/；本脚本只用于开发。
@@ -39,9 +40,13 @@ const app = createApp({ db, env, logger });
 await applyMigrations(db, { logger });
 await seedSettings({ adapter: db, logger, env });
 
+// 开发服务器静态路径白名单（安全基线，见 docs/security/audit-2026-08-25.md S-01）：
+// 前端应用只引用 /apps/web/** 与 /packages/**，其余仓库路径（/.env、/.data、
+// /apps/server、/docs、/node_modules、/dist 等）一律 404，禁止把仓库根整体暴露。
+// static-server.mjs 内部另有“点文件拒绝 + 路径穿越防护”两层纵深防御。
 const serveStatic = createStaticHandler({ root: ROOT });
-// 开发服务器：首页即前端应用入口（apps/web/index.html），其余资源按仓库根路径提供
-const serveApp = createStaticHandler({ root: path.join(ROOT, 'apps/web') });
+const STATIC_ALLOW = ['/apps/web/', '/packages/'];
+const isStaticAllowed = (p) => p === '/' || p === '/index.html' || STATIC_ALLOW.some((prefix) => p.startsWith(prefix));
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
@@ -52,9 +57,16 @@ const server = http.createServer(async (req, res) => {
       await sendFetchResponse(response, res);
       return;
     }
-    const response = url.pathname === '/' || url.pathname === '/index.html'
-      ? await serveApp(url)
-      : await serveStatic(url);
+    if (!isStaticAllowed(url.pathname)) {
+      res.writeHead(404, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: { code: 'NOT_FOUND', message: 'Not found' } }));
+      return;
+    }
+    // 首页入口实际位于 apps/web/index.html，把裸路径重写过去
+    const staticUrl = url.pathname === '/' || url.pathname === '/index.html'
+      ? new URL('/apps/web/index.html', url)
+      : url;
+    const response = await serveStatic(staticUrl);
     if (response) {
       await sendFetchResponse(response, res);
       return;
