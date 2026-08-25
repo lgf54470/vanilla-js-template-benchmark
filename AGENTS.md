@@ -48,6 +48,7 @@
 
 - [ ] 这个改动属于哪个模块？如果涉及两个模块，先确认协作方式是否符合 § 4 的三条合法通道，而不是图省事直接互相 import。
 - [ ] `shared/` 里有没有已经能用的组件/工具函数？先搜索再动手写，避免重复造轮子（需求 3 的核心诉求）。
+- [ ] 涉及新增/修改 CSS 吗？组件类进 `@layer components`（或模块 styles.css 非 layer），reset/工具类才进 `@layer old`，层序红线见 § 7。
 - [ ] 涉及新表/新字段吗？先看 § 8 的命名与加密判断标准。
 - [ ] 涉及登录态或密码/密钥吗？先看 § 9 红线。
 - [ ] 涉及文案渲染/语言切换吗？持有文案结果的视图需订阅 `i18n:locale-changed` 重建（§ 4 第 10 条）。
@@ -128,6 +129,13 @@
 | 全局媒体查询判断组件内部布局 | 优先用 `@container` 让组件响应自己容器的宽度，而不是整个视口宽度 |
 
 新增 design token 前，先确认 `tokens.css` 里真的没有语义相近的变量；新增后必须同时在浅色 `:root` 和 `[data-theme='dark']` 两处补全取值，遗漏任一处会被 `just lint` 的样式检查脚本拦截（脚本会比对两个作用域下的变量名集合是否一致）。
+
+**CSS 层叠（@layer）红线**（层序 `old → properties → theme → base → components → utilities`，详见 `ARCHITECTURE.md § 5.3`）：
+
+- **新增组件/模块私有类（按钮、弹窗、搜索框、表格行等）→ 包进 `@layer components`，或模块 `styles.css` 直接非 layer；严禁放进 `@layer old`。** 层序优先于特异性：`@layer base` 的 element reset（`input{font:inherit}`、`*,:before,:after{padding:0}`、`button{background-color:#0000;border-radius:0}`）会按层序清空 old 里再具体的组件类——实测搜索框 padding/边框/字号被清、图标与文字重叠、全站按钮背景消失。只有 reset / design token / 旧工具类才属于 `@layer old`（tokens/base/utilities.css）。
+- **`shared/styles/layer-order.css` 是层序锚点，必须最先加载；注释中禁止出现字面 `*/` 序列**（引用路径用 `modules/<module>/styles.css` 写法）——否则会提前闭合块注释、吞掉文件末尾的 `@layer old;`，old 层退化为最高优先级（全站样式事故）。改动后必须验证 `document.querySelector('link[href*=layer-order]').sheet.cssRules.length > 0`。
+- **`base.css` 里的 `#root{height:100%}` 不可删**：app.css 只给参考项目的 `#app` 设了高度，删掉会让 shell 内部滚动失效、分页等底部内容溢出视口（下拉菜单被裁切）。
+- 诊断手法：遍历 CSSOM 判嵌套用 `r.cssRules && r.cssRules.length`（`CSSStyleRule` 也有空的 `cssRules`，只判 truthy 会永远读不到规则）；怀疑层序时用成对注入探针（`@layer a{...}` vs `@layer b{...}` + 一个 div）实测谁胜出，不要只靠代码推断。
 
 ## 8. 数据库变更流程
 

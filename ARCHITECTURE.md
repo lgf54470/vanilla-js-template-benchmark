@@ -353,6 +353,27 @@ export function unmount() { /* 清理定时器、事件监听、DOM */ }
 }
 ```
 
+**CSS 层叠架构（@layer 分层，2026-08 修订）**：vendored 设计系统（`design-system/app.css`，Tailwind v4 构建产物）的全部规则都在层内，顺序为 `properties → theme → base → components → utilities`；本仓库自有样式与它共存的关键是**把每类规则放进语义正确的层**，最终层序：
+
+```text
+old → properties → theme → base → components → utilities
+```
+
+| 文件 | 层 | 内容 |
+|---|---|---|
+| `shared/styles/layer-order.css` | 锚点 | 最先加载，声明 `@layer old;` 把 old 固定在最低优先级 |
+| `tokens.css` / `base.css` / `utilities.css` | `@layer old` | design tokens、element reset（`*{margin:0}`、`button{...}`）、旧工具类 —— 必须让位给设计系统 |
+| `primitives.css` / `composed.css` / `layout.css` / `layout/shell.css` | `@layer components` | 组件类（`.fb-btn`/`.fb-dialog`/`.ui-search` 等）—— 压过 base reset，又允许 utilities 覆盖 |
+| `modules/*/styles.css`（模块私有） | 非 layer | 直接加载，非 layer 压过一切（不与设计系统工具类同名即可） |
+
+三条不可违背的原则（两次事故换来的教训，详见 `docs/bug/2026-08-26-css-layer-components-vs-base-reset.md`）：
+
+1. **层序优先于特异性**：`@layer base` 的 `input{font:inherit}`、`*,:before,:after{padding:0}`、`button{background-color:#0000;border-radius:0}` 会按层序压过 `@layer old` 里**任何**再具体的组件类。组件类（按钮/弹窗/搜索框/表格行）必须放 `@layer components` 或非 layer，**严禁进 `@layer old`**；只有 reset/变量/旧工具类才属于 old。
+2. **CSS 注释陷阱**：注释里出现字面 `*/` 序列会提前闭合块注释，吞掉 `layer-order.css` 末尾的 `@layer old;` 锚点 → old 层退化为由后续 `@layer old{}` 块首次声明（排到最高优先级）→ 全站按钮/弹窗被 base reset 清空。引用路径时用 `modules/<module>/styles.css` 写法；改动锚点后必须验证 `link[href*=layer-order].sheet.cssRules.length > 0`。
+3. **挂载点高度链**：app.css 只给参考项目的 `#app` 设了 `height:100%`，本项目挂 `#root` —— `base.css` 里的 `#root{height:100%}` 不可删，否则 shell 的 `h-full` 高度链断裂、内部滚动失效、底部内容（分页等）溢出视口不可达（见 `docs/bug/2026-08-26-root-height-chain-breaks-scroll.md`）。
+
+诊断手法备忘：遍历 CSSOM 判嵌套一律用 `r.cssRules && r.cssRules.length`（`CSSStyleRule` 也有空的 `cssRules`，只判 truthy 会永远读不到规则）；怀疑层序时用成对注入探针（`@layer a{...}` vs `@layer b{...}` + 一个 div）实测谁胜出，不要只靠代码推断。
+
 **"三段式"深色模式**：`data-theme-pref` 存三种状态 `system | dark | light`（存于 `app_settings` 的 `settings:display`），实际生效的 `data-theme` 由 `core/theme` 计算：`system` 时监听 `matchMedia('(prefers-color-scheme: dark)')`。为避免首屏闪烁（FOUC），`index.html` 内联一段极小的阻塞脚本，先同步读取 `localStorage` 缓存值设置 `data-theme`，随后再用服务端 `app_settings` 的值做最终校准（服务端为准，本地仅做首屏乐观展示）。
 
 **禁止硬编码字面量的落地机制**：`scripts/check-style-literals.mjs` 扫描所有 `.css` 文件，正则匹配 `#[0-9a-fA-F]{3,8}\b`、裸 `px` 圆角/间距数值（`border-radius:\s*\d`、`padding:\s*\d`、`gap:\s*\d` 等未使用 `var(--...)` 的情况），命中即 CI 失败。`utilities.css` 中的工具类（如 `.gap-2 { gap: var(--space-2); }`）是**唯一**允许"看起来像字面量"的地方，因为它本身就是把 token 映射为类名，且这些工具类是手工维护的有限集合（不做 Tailwind 式的任意值 JIT 生成，避免引入构建步骤）。

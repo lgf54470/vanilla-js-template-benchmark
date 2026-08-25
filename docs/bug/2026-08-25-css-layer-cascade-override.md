@@ -25,3 +25,13 @@
   - 新写的自定义样式表默认包进 `@layer old`（或明确声明层序），不要裸写非 layer 规则；
   - 任何"旧样式 + 新设计系统共存"的改动，验证一个设计系统工具类的计算样式（如 `.ms-auto`），
     别只看视觉是否"大致正常"。
+
+---
+
+> **2026-08-26 更正**：本文的修复方向（全部旧样式包进 `@layer old`）后来被证明过于一刀切——
+> 组件类（`.fb-btn`/`.fb-dialog`/`.ui-search` 等）放在最低优先级层会被 `@layer base` 的
+> element reset 按层序清空（实测搜索框样式全废、按钮背景消失，见
+> `2026-08-26-css-layer-components-vs-base-reset.md`）。最终分层架构：reset / 变量 / 旧工具类
+> 在 `@layer old`，**组件类在 `@layer components`（或模块 styles.css 直接非 layer）**；
+> `layer-order.css` 锚点注释中禁止出现字面 `*/`（会吞掉 `@layer old;` 声明使层序翻转）。
+> 当前规范以 `ARCHITECTURE.md § 5.3` 与 `AGENTS.md § 7` 为准。
