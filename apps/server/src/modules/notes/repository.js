@@ -7,10 +7,31 @@
 
 const NOTE_COLUMNS = 'id, title, content, created_at, updated_at';
 
+/** 批量 IN 查询的固定块大小：SQL 形状恒定，命中 prepared statement 缓存。 */
+const IN_CHUNK = 50;
+
 export function createNotesRepository(db) {
   /** 生成 `?, ?, ...` 占位串（仅用于 IN 子句）。 */
   function placeholders(n) {
     return new Array(n).fill('?').join(', ');
+  }
+
+  /**
+   * 按固定块大小拆分 ids 并执行批量 IN 查询：
+   * - 块内用空串填充到固定占位数，保证每块 SQL 字符串完全一致（语句缓存命中）；
+   * - 空串不匹配任何 UUID，语义与短 IN 等价；
+   * - 每次请求的 SQL 形状有界（≤ ceil(n/50) 种），避免动态 IN 撑爆语句缓存。
+   */
+  async function queryInChunks(sqlPrefix, selectSql, ids) {
+    const rows = [];
+    for (let i = 0; i < ids.length; i += IN_CHUNK) {
+      const part = ids.slice(i, i + IN_CHUNK);
+      const padded = [...part];
+      while (padded.length < IN_CHUNK) padded.push('');
+      const chunkRows = await db.query(selectSql + ' WHERE ' + sqlPrefix + ' IN (' + placeholders(IN_CHUNK) + ')', padded);
+      rows.push(...chunkRows);
+    }
+    return rows;
   }
 
   /**
@@ -114,14 +135,10 @@ export function createNotesRepository(db) {
       return rows[0] ?? null;
     },
 
-    /** 按 id 批量读取标签（供关联校验，避免逐条查询）。 */
+    /** 按 id 批量读取标签（固定块 IN，避免逐条查询 + 语句缓存可命中）。 */
     async getTagsByIds(ids) {
       if (ids.length === 0) return [];
-      const rows = await db.query(
-        'SELECT id, name, created_at FROM notes_tags WHERE id IN (' + placeholders(ids.length) + ')',
-        ids,
-      );
-      return rows;
+      return queryInChunks('id', 'SELECT id, name, created_at FROM notes_tags', ids);
     },
 
     async createTag({ id, name, createdAt }) {
@@ -162,13 +179,13 @@ export function createNotesRepository(db) {
       await db.run('DELETE FROM notes_data_tags WHERE note_id = ?', [noteId]);
     },
 
-    /** 批量读取多条笔记的标签（一次 IN 查询，避免 N+1）。 */
+    /** 批量读取多条笔记的标签（固定块 IN 查询，避免 N+1 + 语句缓存可命中）。 */
     async getTagsByNoteIds(noteIds) {
       if (noteIds.length === 0) return new Map();
-      const rows = await db.query(
+      const rows = await queryInChunks(
+        'ndt.note_id',
         'SELECT ndt.note_id AS note_id, t.id, t.name, t.created_at FROM notes_data_tags ndt ' +
-          'JOIN notes_tags t ON t.id = ndt.tag_id ' +
-          'WHERE ndt.note_id IN (' + placeholders(noteIds.length) + ')',
+          'JOIN notes_tags t ON t.id = ndt.tag_id',
         noteIds,
       );
       const map = new Map();
