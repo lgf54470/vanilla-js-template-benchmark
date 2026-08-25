@@ -8,8 +8,8 @@ CREATE TABLE IF NOT EXISTS chat_conversations (
   updated_at INTEGER NOT NULL
 );
 
--- 索引说明：会话列表按最近活跃排序（ORDER BY updated_at DESC）。
-CREATE INDEX IF NOT EXISTS idx_chat_conversations_updated_at ON chat_conversations (updated_at DESC);
+-- 索引说明：会话列表按最近活跃排序 + 游标分页（ORDER BY updated_at DESC, id DESC）。
+CREATE INDEX IF NOT EXISTS idx_chat_conversations_updated_at ON chat_conversations (updated_at DESC, id DESC);
 
 CREATE TABLE IF NOT EXISTS chat_messages (
   id              TEXT PRIMARY KEY,
@@ -22,3 +22,6 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 -- 索引说明：读取某会话全部消息（按时间升序），及“最近活跃会话”子查询。
 CREATE INDEX IF NOT EXISTS idx_chat_messages_conversation_created
   ON chat_messages (conversation_id, created_at);
+
+-- 索引说明：最近消息统计（dashboard recentMessages 按 created_at DESC 全局排序）。
+CREATE INDEX IF NOT EXISTS idx_chat_messages_created_at ON chat_messages (created_at DESC, id DESC);

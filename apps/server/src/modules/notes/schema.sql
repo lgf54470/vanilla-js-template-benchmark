@@ -28,3 +28,6 @@ CREATE TABLE IF NOT EXISTS notes_data_tags (
 
 -- 索引说明：支撑“按标签筛选笔记”的 EXISTS 半连接（WHERE tag_id = ?）。
 CREATE INDEX IF NOT EXISTS idx_notes_data_tags_tag_id ON notes_data_tags (tag_id);
+
+-- 索引说明：标签列表游标分页（ORDER BY created_at DESC, id DESC），避免全表排序。
+CREATE INDEX IF NOT EXISTS idx_notes_tags_created_at ON notes_tags (created_at DESC, id DESC);
