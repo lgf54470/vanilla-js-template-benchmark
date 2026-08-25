@@ -14,19 +14,6 @@
   margin: 0;
 }
 
-.settings-view__error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid hsl(var(--color-danger) / 0.3);
-  border-radius: var(--radius);
-  background: hsl(var(--color-danger) / 0.06);
-  color: hsl(var(--color-danger));
-  font-size: var(--font-size-sm);
-}
-
 .settings-form {
   display: flex;
   flex-direction: column;

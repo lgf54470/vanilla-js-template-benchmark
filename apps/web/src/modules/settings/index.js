@@ -2,8 +2,6 @@
  * settings 模块入口（懒加载）。
  */
 import { loadStylesheet } from '../../core/styles/index.js';
-import { createSettingsApi } from './api.js';
-import { registerSettingsState, SETTINGS_SLICE } from './state.js';
 import './views/settings-view/settings-view.js';
 
 let activeView = null;
@@ -13,17 +11,14 @@ export async function mount(container, ctx) {
     loadStylesheet(new URL('./styles.css', import.meta.url).href),
     ctx.i18n.loadModule('settings'),
   ]);
-  const api = createSettingsApi(ctx.apiClient);
-  registerSettingsState(ctx.store);
 
   const view = document.createElement('fb-settings-view');
-  view.api = api;
-  view.store = ctx.store;
-  view.slice = SETTINGS_SLICE;
+  // 语言/主题/个人资料全部经设置内核读写（单一事实源 + 服务端同步），
+  // 视图不再直接依赖 apiClient；api.js 保留为模块数据请求契约占位（同 dashboard）。
+  view.settingsService = ctx.settingsService;
   view.t = ctx.i18n.t.bind(ctx.i18n);
   view.i18n = ctx.i18n;
   view.theme = ctx.theme;
-  view.apiClient = ctx.apiClient;
   view.ctx = ctx;
   view.logger = ctx.logger;
   container.replaceChildren(view);
