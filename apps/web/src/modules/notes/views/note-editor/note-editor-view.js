@@ -23,12 +23,11 @@ class NoteEditorView extends BaseComponent {
     this.loading = true;
     this.render();
     try {
-      const [tagsRes] = await Promise.all([
+      const [tagsRes, note] = await Promise.all([
         this.api.listTags({ limit: 100 }),
         this.noteId ? this.api.getNote(this.noteId) : Promise.resolve(null),
       ]);
       const { items: tags } = tagsRes;
-      const note = this.noteId ? await this.api.getNote(this.noteId) : null;
       this.tags = tags;
       this.note = note;
       this.selectedTagIds = new Set((note?.tags ?? []).map((t) => t.id));
