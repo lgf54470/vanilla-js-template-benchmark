@@ -1,22 +1,46 @@
 {
   "menu": {
-    "title": "總覽",
-    "overview": "儀表板"
+    "title": "儀表板"
   },
-  "view": {
-    "title": "工作台總覽",
-    "subtitle": "你的資料一覽"
+  "title": "儀表板",
+  "download": "下載",
+  "tab": {
+    "overview": "概覽",
+    "analytics": "分析",
+    "reports": "報表",
+    "notifications": "通知"
   },
   "stat": {
-    "notes": "筆記總數",
-    "tags": "標籤總數",
-    "conversations": "會話數",
-    "messages": "訊息總數"
+    "revenue": "總收入",
+    "subscriptions": "訂閱數",
+    "sales": "銷售額",
+    "active": "目前活躍",
+    "clicks": "總點擊量",
+    "uniques": "獨立訪客",
+    "bounce": "跳出率",
+    "session": "平均會話"
+  },
+  "overview": {
+    "title": "總覽"
   },
   "recent": {
-    "notes": "最近筆記",
-    "messages": "最近訊息",
-    "emptyNotes": "還沒有筆記",
-    "emptyMessages": "還沒有訊息"
+    "title": "最近銷售",
+    "desc": "本月你已完成 265 筆銷售。"
+  },
+  "traffic": {
+    "title": "流量總覽",
+    "desc": "每週點擊量與獨立訪客數"
+  },
+  "referrers": {
+    "title": "來源管道",
+    "desc": "帶來流量的主要來源"
+  },
+  "devices": {
+    "title": "裝置",
+    "desc": "使用者存取應用程式的方式"
+  },
+  "chart": {
+    "barAria": "月度收入長條圖",
+    "areaAria": "每週點擊量與獨立訪客面積圖"
   }
 }

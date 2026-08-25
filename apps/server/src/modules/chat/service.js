@@ -107,16 +107,5 @@ export function createChatService({ repository, logger }) {
       logger.info('message sent', { conversationId, traceId });
       return { userMessage, assistantMessage };
     },
-
-    // ---------- 统计（public-api 用） ----------
-
-    async getStats(limit = 5) {
-      const [totalConversations, totalMessages, recentMessages] = await Promise.all([
-        repository.countConversations(),
-        repository.countMessages(),
-        repository.recentMessages(limit),
-      ]);
-      return { totalConversations, totalMessages, recentMessages };
-    },
   };
 }

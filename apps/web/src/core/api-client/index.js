@@ -24,8 +24,8 @@ const GET_CACHE_MAX = 100;
  * notes/chat 的写同时会使 dashboard 聚合失效；settings 写只影响自身前缀。
  */
 const WRITE_INVALIDATIONS = [
-  { match: '/api/notes', invalidates: ['/api/notes', '/api/dashboard'] },
-  { match: '/api/chat', invalidates: ['/api/chat', '/api/dashboard'] },
+  { match: '/api/notes', invalidates: ['/api/notes'] },
+  { match: '/api/chat', invalidates: ['/api/chat'] },
   { match: '/api/settings', invalidates: ['/api/settings'] },
 ];
 

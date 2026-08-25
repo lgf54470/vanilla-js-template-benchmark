@@ -119,12 +119,3 @@ test('deleteTag cascades links', async () => {
   const fetched = await service.getNote(note.id);
   assert.deepEqual(fetched.tags, []);
 });
-
-test('getStats aggregates counts', async () => {
-  const tag = await service.createTag({ name: '统计' });
-  await service.createNote({ title: 'a', tagIds: [tag.id] });
-  const stats = await service.getStats(5);
-  assert.equal(stats.totalNotes, 1);
-  assert.equal(stats.totalTags, 1);
-  assert.equal(stats.recentNotes.length, 1);
-});

@@ -122,31 +122,5 @@ export function createChatRepository(db) {
       );
       return { id, conversationId, role, content, createdAt };
     },
-
-    // ---------- 统计（public-api 用） ----------
-
-    async countConversations() {
-      const rows = await db.query('SELECT COUNT(*) AS n FROM chat_conversations');
-      return Number(rows[0]?.n ?? 0);
-    },
-
-    async countMessages() {
-      const rows = await db.query('SELECT COUNT(*) AS n FROM chat_messages');
-      return Number(rows[0]?.n ?? 0);
-    },
-
-    async recentMessages(limit) {
-      const rows = await db.query(
-        'SELECT ' + MSG_COLUMNS + ' FROM chat_messages ORDER BY created_at DESC, id DESC LIMIT ?',
-        [limit],
-      );
-      return rows.map((r) => ({
-        id: r.id,
-        conversationId: r.conversation_id,
-        role: r.role,
-        content: r.content,
-        createdAt: Number(r.created_at),
-      }));
-    },
   };
 }

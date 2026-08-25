@@ -1,22 +1,46 @@
 {
   "menu": {
-    "title": "概览",
-    "overview": "仪表盘"
+    "title": "仪表盘"
   },
-  "view": {
-    "title": "工作台概览",
-    "subtitle": "你的数据一览"
+  "title": "仪表盘",
+  "download": "下载",
+  "tab": {
+    "overview": "概览",
+    "analytics": "分析",
+    "reports": "报表",
+    "notifications": "通知"
   },
   "stat": {
-    "notes": "笔记总数",
-    "tags": "标签总数",
-    "conversations": "会话数",
-    "messages": "消息总数"
+    "revenue": "总收入",
+    "subscriptions": "订阅数",
+    "sales": "销售额",
+    "active": "当前活跃",
+    "clicks": "总点击量",
+    "uniques": "独立访客",
+    "bounce": "跳出率",
+    "session": "平均会话"
+  },
+  "overview": {
+    "title": "总览"
   },
   "recent": {
-    "notes": "最近笔记",
-    "messages": "最近消息",
-    "emptyNotes": "还没有笔记",
-    "emptyMessages": "还没有消息"
+    "title": "最近销售",
+    "desc": "本月你已完成 265 笔销售。"
+  },
+  "traffic": {
+    "title": "流量总览",
+    "desc": "每周点击量与独立访客数"
+  },
+  "referrers": {
+    "title": "来源渠道",
+    "desc": "带来流量的主要来源"
+  },
+  "devices": {
+    "title": "设备",
+    "desc": "用户访问应用的方式"
+  },
+  "chart": {
+    "barAria": "月度收入柱状图",
+    "areaAria": "每周点击量与独立访客面积图"
   }
 }

@@ -1,22 +1,46 @@
 {
   "menu": {
-    "title": "Overview",
-    "overview": "Dashboard"
+    "title": "Dashboard"
   },
-  "view": {
-    "title": "Workspace Overview",
-    "subtitle": "Your data at a glance"
+  "title": "Dashboard",
+  "download": "Download",
+  "tab": {
+    "overview": "Overview",
+    "analytics": "Analytics",
+    "reports": "Reports",
+    "notifications": "Notifications"
   },
   "stat": {
-    "notes": "Total notes",
-    "tags": "Total tags",
-    "conversations": "Conversations",
-    "messages": "Total messages"
+    "revenue": "Total Revenue",
+    "subscriptions": "Subscriptions",
+    "sales": "Sales",
+    "active": "Active Now",
+    "clicks": "Total Clicks",
+    "uniques": "Unique Visitors",
+    "bounce": "Bounce Rate",
+    "session": "Avg. Session"
+  },
+  "overview": {
+    "title": "Overview"
   },
   "recent": {
-    "notes": "Recent notes",
-    "messages": "Recent messages",
-    "emptyNotes": "No notes yet",
-    "emptyMessages": "No messages yet"
+    "title": "Recent Sales",
+    "desc": "You made 265 sales this month."
+  },
+  "traffic": {
+    "title": "Traffic Overview",
+    "desc": "Weekly clicks and unique visitors"
+  },
+  "referrers": {
+    "title": "Referrers",
+    "desc": "Top sources driving traffic"
+  },
+  "devices": {
+    "title": "Devices",
+    "desc": "How users access your app"
+  },
+  "chart": {
+    "barAria": "Monthly revenue bar chart",
+    "areaAria": "Weekly clicks and unique visitors area chart"
   }
 }

@@ -19,17 +19,12 @@ import { readEnv } from './core/adapters/platform/index.js';
 import { createSettingsRepository } from './modules/settings/repository.js';
 import { createSettingsService } from './modules/settings/service.js';
 import { createSettingsRoutes } from './modules/settings/routes.js';
-import { createSettingsPublicApi } from './modules/settings/public-api.js';
 import { createNotesRepository } from './modules/notes/repository.js';
 import { createNotesService } from './modules/notes/service.js';
 import { createNotesRoutes } from './modules/notes/routes.js';
-import { createNotesPublicApi } from './modules/notes/public-api.js';
 import { createChatRepository } from './modules/chat/repository.js';
 import { createChatService } from './modules/chat/service.js';
 import { createChatRoutes } from './modules/chat/routes.js';
-import { createChatPublicApi } from './modules/chat/public-api.js';
-import { createDashboardService } from './modules/dashboard/service.js';
-import { createDashboardRoutes } from './modules/dashboard/routes.js';
 import { createCrypto } from './core/crypto/index.js';
 import { createAuthRoutes } from './core/auth/routes.js';
 import { createAuthMiddleware } from './core/auth/middleware.js';
@@ -103,21 +98,15 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
   const crypto = createCrypto(() => readEnvFn());
   const settingsRepository = createSettingsRepository(db, { crypto });
   const settingsService = createSettingsService({ repository: settingsRepository, cache: ttlCache, logger: log, env });
-  const settingsPublicApi = createSettingsPublicApi({ service: settingsService });
   const settingsRoutes = createSettingsRoutes({ service: settingsService, logger: log });
 
   const notesRepository = createNotesRepository(db);
   const notesService = createNotesService({ repository: notesRepository, logger: log });
-  const notesPublicApi = createNotesPublicApi({ service: notesService });
   const notesRoutes = createNotesRoutes({ service: notesService, logger: log });
 
   const chatRepository = createChatRepository(db);
   const chatService = createChatService({ repository: chatRepository, logger: log });
-  const chatPublicApi = createChatPublicApi({ service: chatService });
   const chatRoutes = createChatRoutes({ service: chatService, logger: log });
-
-  const dashboardService = createDashboardService({ notesPublicApi, chatPublicApi, logger: log, cache: ttlCache });
-  const dashboardRoutes = createDashboardRoutes({ service: dashboardService });
 
   // ---------- 鉴权装配 ----------
   const secret = tokenSecret ?? parseSecret(readEnvFn().AUTH_TOKEN_SECRET);
@@ -194,7 +183,6 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
   app.route('/api/settings', settingsRoutes);
   app.route('/api/notes', notesRoutes);
   app.route('/api/chat', chatRoutes);
-  app.route('/api/dashboard', dashboardRoutes);
 
   return app;
 }

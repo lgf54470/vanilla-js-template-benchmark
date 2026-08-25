@@ -47,12 +47,16 @@ export async function run({ client, baseUrl }) {
   );
   console.log('  [login] step3: 应用外壳出现');
 
-  // 仪表盘统计卡片渲染
+  // 仪表盘渲染（参考项目 Dashboard：4 张统计卡 + 标签页 + 柱状图 canvas）
   await client.waitFor(() =>
-    client.evaluate(`document.querySelectorAll('.stat-card').length > 0`),
+    client.evaluate(`document.querySelectorAll('[data-slot="card"]').length >= 4`),
     10_000,
   );
-  console.log('  [login] step4: 统计卡片出现');
+  await client.waitFor(() =>
+    client.evaluate(`document.querySelectorAll('[data-db-tab]').length === 4`),
+    10_000,
+  );
+  console.log('  [login] step4: 仪表盘统计卡与标签页出现');
 
   // 侧边栏包含全部模块入口（父级菜单按钮）
   const sidebarLabels = await client.evaluate(`(() =>

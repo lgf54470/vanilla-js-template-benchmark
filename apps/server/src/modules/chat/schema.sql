@@ -23,5 +23,5 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 CREATE INDEX IF NOT EXISTS idx_chat_messages_conversation_created
   ON chat_messages (conversation_id, created_at);
 
--- 索引说明：最近消息统计（dashboard recentMessages 按 created_at DESC 全局排序）。
+-- 索引说明：全局按时间倒序排的消息查询（聊天列表/搜索兜底排序）。
 CREATE INDEX IF NOT EXISTS idx_chat_messages_created_at ON chat_messages (created_at DESC, id DESC);

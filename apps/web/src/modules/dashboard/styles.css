@@ -1,129 +1,50 @@
-/* dashboard 模块样式 —— 全部使用 design token（AGENTS.md § 7）。 */
+/* ============================================================
+ * dashboard 模块样式（100% 复刻参考项目 js/modules/dashboard/module.css）
+ * 图表由 vendored Chart.js 渲染，配色实时读取设计系统 CSS 变量，无需额外样式。
+ * ============================================================ */
 
-.dashboard-view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-6);
-  max-width: 1080px;
-}
-
-.dashboard-view__header h2 {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  margin: 0;
-}
-
-.dashboard-view__error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid hsl(var(--color-danger) / 0.3);
-  border-radius: var(--radius);
-  background: hsl(var(--color-danger) / 0.06);
-  color: hsl(var(--color-danger));
-  font-size: var(--font-size-sm);
-}
-
-/* 统计卡片（强制带图标，ARCHITECTURE.md § 5.3 密度规范） */
-.dashboard-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-4);
-}
-
-.stat-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid hsl(var(--color-border));
-  border-radius: var(--radius);
-  background: hsl(var(--color-card));
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.stat-card:hover {
-  border-color: hsl(var(--color-ring));
-  box-shadow: var(--shadow-sm);
-}
-
-.stat-card__icon {
+/* ---------- 标签页（类 shadcn Tabs） ---------- */
+.db-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius);
-  font-size: var(--font-size-lg);
+  height: 2rem;
+  padding: 0 0.875rem;
+  border-radius: calc(var(--radius-md));
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+  white-space: nowrap;
 }
 
-.stat-card--primary .stat-card__icon {
-  background: hsl(var(--color-primary) / 0.12);
-  color: hsl(var(--color-primary));
+.db-tab:hover {
+  color: var(--foreground);
 }
 
-.stat-card--info .stat-card__icon {
-  background: hsl(var(--color-info) / 0.12);
-  color: hsl(var(--color-info));
+.db-tab.is-active {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px hsl(var(--color-ring) / 0.08);
 }
 
-.stat-card--success .stat-card__icon {
-  background: hsl(var(--color-success) / 0.12);
-  color: hsl(var(--color-success));
+.db-tab.is-disabled {
+  pointer-events: none;
+  opacity: 0.5;
 }
 
-.stat-card--warning .stat-card__icon {
-  background: hsl(var(--color-warning) / 0.12);
-  color: hsl(var(--color-warning));
+/* ---------- 图表容器（参考项目 chartBoxHtml 的固定高度内联样式，改由类控制） ---------- */
+.db-chart-box {
+  position: relative;
 }
 
-.stat-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0);
+.db-chart-box--bar {
+  height: 350px;
 }
 
-.stat-card__value {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  color: hsl(var(--color-foreground));
-  margin: 0;
-}
-
-.stat-card__label {
-  font-size: var(--font-size-sm);
-  color: hsl(var(--color-muted-foreground));
-  margin: 0;
-}
-
-/* 最近列表 */
-.dashboard-recent {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--space-4);
-}
-
-.dashboard-recent__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.dashboard-recent__item {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid hsl(var(--color-border));
-}
-
-.dashboard-recent__item:last-child {
-  border-bottom: 0;
+.db-chart-box--area {
+  height: 300px;
 }

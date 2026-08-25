@@ -1,7 +1,11 @@
 # ADR-0007：dashboard 经 notes/public-api.js 读取笔记统计
 
-- 状态：已接受（2026-08-25）
-- 相关代码：`apps/server/src/modules/notes/public-api.js`、`apps/server/src/modules/dashboard/service.js`
+- 状态：已废弃（2026-08-26，被 Stage 2 dashboard 移植取代）
+- 相关代码：`apps/server/src/modules/notes/public-api.js`（已删除）、`apps/server/src/modules/dashboard/`（已删除）
+
+> 废弃原因：dashboard 按参考项目移植为**纯静态展示**（Chart.js + 固定 mock 数据，ADR-0012），
+> 不再需要 notes 统计。notes `public-api.js` 与 `getStats` 已整体删除（唯一消费者消失），
+> 本 ADR 记录的历史决策保留备查。
 
 ## 背景
 

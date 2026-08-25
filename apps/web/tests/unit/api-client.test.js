@@ -217,19 +217,6 @@ test('POST 使集合缓存失效', async () => {
   assert.equal(calls, 3);
 });
 
-test('notes 写操作同时失效 dashboard 聚合缓存', async () => {
-  let calls = 0;
-  const { client } = makeClient({
-    fetchImpl: async () => {
-      calls += 1;
-      return jsonResponse({ ok: true, data: { n: calls } });
-    },
-  });
-  await client.get('/api/dashboard/overview');
-  await client.post('/api/notes', { title: 'x' });
-  await client.get('/api/dashboard/overview');
-  assert.equal(calls, 3);
-});
 
 test('cache:false 绕过缓存', async () => {
   let calls = 0;

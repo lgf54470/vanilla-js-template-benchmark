@@ -195,25 +195,5 @@ export function createNotesRepository(db) {
       }
       return map;
     },
-
-    // ---------- 统计（public-api 用） ----------
-
-    async countNotes() {
-      const rows = await db.query('SELECT COUNT(*) AS n FROM notes_data');
-      return Number(rows[0]?.n ?? 0);
-    },
-
-    async countTags() {
-      const rows = await db.query('SELECT COUNT(*) AS n FROM notes_tags');
-      return Number(rows[0]?.n ?? 0);
-    },
-
-    async recentNotes(limit) {
-      const rows = await db.query(
-        'SELECT ' + NOTE_COLUMNS + ' FROM notes_data ORDER BY created_at DESC, id DESC LIMIT ?',
-        [limit],
-      );
-      return rows.map((r) => ({ id: r.id, title: r.title, created_at: Number(r.created_at) }));
-    },
   };
 }

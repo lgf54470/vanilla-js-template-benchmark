@@ -156,16 +156,5 @@ export function createNotesService({ repository, logger }) {
       logger.info('tag deleted', { tagId: id, traceId });
       return { id };
     },
-
-    // ---------- 统计（public-api 用） ----------
-
-    async getStats(limit = 5) {
-      const [totalNotes, totalTags, recentNotes] = await Promise.all([
-        repository.countNotes(),
-        repository.countTags(),
-        repository.recentNotes(limit),
-      ]);
-      return { totalNotes, totalTags, recentNotes };
-    },
   };
 }

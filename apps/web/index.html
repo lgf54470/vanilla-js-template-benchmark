@@ -18,6 +18,8 @@
          设置主题/外观 class 与 CSS 变量，避免启动前样式闪烁；严格 CSP 禁内联，故用独立文件 -->
     <script src="/apps/web/public/scripts/theme-init.js"></script>
     <link rel="icon" type="image/svg+xml" href="/apps/web/public/favicon.svg" />
+    <!-- vendored Chart.js v4.4.7（参考项目 js/lib/chart.umd.js，同源加载，见 ADR-0012） -->
+    <script src="/apps/web/public/vendor/chart.umd.js"></script>
   </head>
   <body>
     <div id="root"></div>

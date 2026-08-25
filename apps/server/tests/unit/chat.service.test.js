@@ -48,15 +48,7 @@ test('deleteConversation cascades messages', async () => {
   await service.sendMessage(conv.id, { content: 'hi' });
   await service.deleteConversation(conv.id);
   await assert.rejects(service.getConversation(conv.id), (err) => err.code === 'CHAT_CONVERSATION_NOT_FOUND');
-  const { totalMessages } = await service.getStats(5);
-  assert.equal(totalMessages, 0);
-});
-
-test('getStats aggregates', async () => {
-  const conv = await service.createConversation({ title: 'c' });
-  await service.sendMessage(conv.id, { content: 'hi' });
-  const stats = await service.getStats(5);
-  assert.equal(stats.totalConversations, 1);
-  assert.equal(stats.totalMessages, 2);
-  assert.equal(stats.recentMessages.length, 2);
+  // 级联删除：会话删除后其消息行一并消失（原经 getStats 断言，现直接查 repository）。
+  const repo = createChatRepository(db);
+  assert.equal((await repo.listMessages(conv.id)).length, 0);
 });
