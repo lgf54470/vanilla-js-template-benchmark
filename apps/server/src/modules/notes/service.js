@@ -33,13 +33,11 @@ function toNoteDto(row, tags = []) {
 }
 
 export function createNotesService({ repository, logger }) {
-  /** 校验 tagIds 并返回其中真实存在的标签。 */
-  async function resolveTagIds(tagIds) {
+  /** 校验 tagIds 并返回其中真实存在的标签行（事务后直接复用，不再二次查询）。 */
+  async function resolveTags(tagIds) {
     const ids = Array.isArray(tagIds) ? [...new Set(tagIds.filter((x) => typeof x === 'string'))] : [];
     if (ids.length === 0) return [];
-    const existing = await repository.getTagsByIds(ids);
-    const existingSet = new Set(existing.map((t) => t.id));
-    return ids.filter((id) => existingSet.has(id));
+    return repository.getTagsByIds(ids);
   }
 
   return {
@@ -50,12 +48,11 @@ export function createNotesService({ repository, logger }) {
       const trimmedTitle = title.trim();
       const now = Date.now();
       const id = crypto.randomUUID();
-      const tagIds = await resolveTagIds(tagIdsArg);
+      const tags = await resolveTags(tagIdsArg);
       await repository.transaction(async (tx) => {
         await tx.createNote({ id, title: trimmedTitle, content, createdAt: now, updatedAt: now });
-        if (tagIds.length > 0) await tx.linkTags(id, tagIds);
+        if (tags.length > 0) await tx.linkTags(id, tags.map((t) => t.id));
       });
-      const tags = tagIds.length > 0 ? await repository.getTagsByIds(tagIds) : [];
       logger.info('note created', { noteId: id, tagCount: tags.length, traceId });
       return toNoteDto({ id, title: trimmedTitle, content, created_at: now, updated_at: now }, tags);
     },
@@ -83,27 +80,28 @@ export function createNotesService({ repository, logger }) {
       return toNoteDto(row, tagMap.get(id) ?? []);
     },
 
-    /** 更新笔记（标题/内容/标签，事务）。 */
+    /** 更新笔记（标题/内容/标签，事务）；返回更新后的 DTO（不整读）。 */
     async updateNote(id, { title, content, tagIds: tagIdsArg }, { traceId } = {}) {
       const row = await repository.getNote(id);
       if (!row) throw new AppError('NOTES_NOT_FOUND', { status: 404 });
       validateTitle(title);
-      validateContent(content ?? row.content);
-      const tagIds = await resolveTagIds(tagIdsArg ?? []);
+      const finalContent = content ?? row.content;
+      validateContent(finalContent);
+      const tags = await resolveTags(tagIdsArg ?? []);
+      const now = Date.now();
       await repository.transaction(async (tx) => {
-        await tx.updateNote(id, { title, content, updatedAt: Date.now() });
+        await tx.updateNote(id, { title, content: finalContent, updatedAt: now });
         await tx.unlinkAllTags(id);
-        if (tagIds.length > 0) await tx.linkTags(id, tagIds);
+        if (tags.length > 0) await tx.linkTags(id, tags.map((t) => t.id));
       });
-      logger.info('note updated', { noteId: id, tagCount: tagIds.length, traceId });
-      return this.getNote(id);
+      logger.info('note updated', { noteId: id, tagCount: tags.length, traceId });
+      return toNoteDto({ ...row, title, content: finalContent, updated_at: now }, tags);
     },
 
-    /** 删除笔记；不存在抛 404。 */
+    /** 删除笔记；不存在抛 404（用 DELETE 影响行数判断，免先读后写）。 */
     async deleteNote(id, { traceId } = {}) {
-      const row = await repository.getNote(id);
-      if (!row) throw new AppError('NOTES_NOT_FOUND', { status: 404 });
-      await repository.deleteNote(id);
+      const deleted = await repository.deleteNote(id);
+      if (!deleted) throw new AppError('NOTES_NOT_FOUND', { status: 404 });
       logger.info('note deleted', { noteId: id, traceId });
       return { id };
     },
@@ -151,10 +149,10 @@ export function createNotesService({ repository, logger }) {
       return { id, name: trimmed };
     },
 
+    /** 删除标签；不存在抛 404（用 DELETE 影响行数判断，免先读后写）。 */
     async deleteTag(id, { traceId } = {}) {
-      const row = await repository.getTag(id);
-      if (!row) throw new AppError('NOTES_TAG_NOT_FOUND', { status: 404 });
-      await repository.deleteTag(id);
+      const deleted = await repository.deleteTag(id);
+      if (!deleted) throw new AppError('NOTES_TAG_NOT_FOUND', { status: 404 });
       logger.info('tag deleted', { tagId: id, traceId });
       return { id };
     },

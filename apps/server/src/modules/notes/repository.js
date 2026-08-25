@@ -73,9 +73,11 @@ export function createNotesRepository(db) {
       );
     },
 
+    /** 返回是否删除了行（供 service 判断 404，免先读后写）。 */
     async deleteNote(id) {
       // 关联行经 ON DELETE CASCADE 清除
-      await db.run('DELETE FROM notes_data WHERE id = ?', [id]);
+      const result = await db.run('DELETE FROM notes_data WHERE id = ?', [id]);
+      return result.changes > 0;
     },
 
     // ---------- 标签 ----------
@@ -131,9 +133,11 @@ export function createNotesRepository(db) {
       await db.run('UPDATE notes_tags SET name = ? WHERE id = ?', [name, id]);
     },
 
+    /** 返回是否删除了行（供 service 判断 404，免先读后写）。 */
     async deleteTag(id) {
       // 关联行经 ON DELETE CASCADE 清除
-      await db.run('DELETE FROM notes_tags WHERE id = ?', [id]);
+      const result = await db.run('DELETE FROM notes_tags WHERE id = ?', [id]);
+      return result.changes > 0;
     },
 
     // ---------- 关联 ----------
