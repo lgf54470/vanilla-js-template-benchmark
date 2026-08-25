@@ -16,6 +16,8 @@ export function createI18n({ defaultLocale = 'zh-CN', baseUrl = '', logger, load
   const moduleMessages = new Map(); // `${moduleId}:${locale}` -> object
   const warned = new Set();
   const bus = eventBus ?? { emit: () => {} };
+  // Intl formatter 缓存：同 locale + 同选项复用，避免列表渲染时每次 new Intl.*。
+  const formatters = new Map(); // `${locale}:${kind}:${optsJSON}` -> formatter
 
   /** 默认 loader：相对当前文件解析并 fetch JSON。 */
   const defaultLoader = async (url) => {
@@ -111,21 +113,35 @@ export function createI18n({ defaultLocale = 'zh-CN', baseUrl = '', logger, load
 
     // ---------- Intl 格式化 ----------
 
+    /** 取（并缓存）格式化器：key 由 locale + 类型 + 选项 JSON 决定。 */
+    formatter(kind, opts) {
+      const key = `${locale}:${kind}:${JSON.stringify(opts ?? null)}`;
+      let fmt = formatters.get(key);
+      if (!fmt) {
+        if (kind === 'date' || kind === 'time') fmt = new Intl.DateTimeFormat(locale, opts);
+        else if (kind === 'number') fmt = new Intl.NumberFormat(locale, opts);
+        else fmt = new Intl.RelativeTimeFormat(locale, opts);
+        if (formatters.size >= 32) formatters.delete(formatters.keys().next().value);
+        formatters.set(key, fmt);
+      }
+      return fmt;
+    },
+
     formatDate(ms, opts) {
-      return new Intl.DateTimeFormat(locale, opts ?? { dateStyle: 'medium' }).format(new Date(ms));
+      return this.formatter('date', opts ?? { dateStyle: 'medium' }).format(new Date(ms));
     },
 
     formatTime(ms, opts) {
-      return new Intl.DateTimeFormat(locale, opts ?? { timeStyle: 'short' }).format(new Date(ms));
+      return this.formatter('time', opts ?? { timeStyle: 'short' }).format(new Date(ms));
     },
 
     formatNumber(n, opts) {
-      return new Intl.NumberFormat(locale, opts).format(n);
+      return this.formatter('number', opts).format(n);
     },
 
     formatRelativeTime(ms) {
       const diff = ms - Date.now();
-      const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+      const rtf = this.formatter('relative', { numeric: 'auto' });
       const abs = Math.abs(diff);
       if (abs < 60_000) return rtf.format(Math.round(diff / 1000), 'second');
       if (abs < 3600_000) return rtf.format(Math.round(diff / 60_000), 'minute');
