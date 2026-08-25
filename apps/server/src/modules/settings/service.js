@@ -51,9 +51,11 @@ function assertValidWorkspace(ws) {
   }
 }
 
-/** 键是否为全局键（写入/读取时落到 global 作用域）。 */
+/** 键是否为全局键（写入/读取时落到 global 作用域）。
+ * 与参考项目 scope.js 一致：llm:* 前缀（大模型全局设置，供应商目录 / MCP / 默认参数 / API Key）
+ * 固定 global 作用域，聊天模块与设置页共享同一份数据。 */
 function isGlobalSettingsKey(key) {
-  return GLOBAL_SETTINGS_KEYS.includes(key);
+  return GLOBAL_SETTINGS_KEYS.includes(key) || String(key || '').indexOf('llm:') === 0;
 }
 
 /** 依据键名决定归属作用域：全局键 → global；其余 → 指定工作空间（缺省回落 global）。 */

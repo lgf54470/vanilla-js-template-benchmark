@@ -62,12 +62,18 @@ export const API_ROUTES = [
   { method: 'PUT', path: '/api/notes/:id', desc: '更新笔记' },
   { method: 'DELETE', path: '/api/notes/:id', desc: '删除笔记' },
 
-  // ---------- chat ----------
-  { method: 'GET', path: '/api/chat/conversations', desc: '会话列表（游标分页）' },
+  // ---------- chat（参考项目 chats 工作台：配置/密钥 + 会话 CRUD + 流式补全） ----------
+  { method: 'GET', path: '/api/chat/state', desc: '聊天全量状态（配置 + 密钥 + 会话列表）' },
+  { method: 'PUT', path: '/api/chat/config', desc: '保存聊天配置与密钥（密钥加密落库）' },
+  { method: 'GET', path: '/api/chat/conversations', desc: '会话列表（或 ?id= 取单个含消息）' },
   { method: 'POST', path: '/api/chat/conversations', desc: '新建会话' },
-  { method: 'GET', path: '/api/chat/conversations/:id', desc: '会话详情（含消息）' },
-  { method: 'DELETE', path: '/api/chat/conversations/:id', desc: '删除会话' },
-  { method: 'POST', path: '/api/chat/conversations/:id/messages', desc: '发送消息' },
+  { method: 'PUT', path: '/api/chat/conversations', desc: '保存/更新会话' },
+  { method: 'DELETE', path: '/api/chat/conversations', desc: '批量删除会话' },
+  { method: 'GET', path: '/api/chat/providers', desc: '内置供应商目录' },
+  { method: 'POST', path: '/api/chat/models', desc: '获取供应商模型列表' },
+  { method: 'POST', path: '/api/chat/balance', desc: '查询供应商余额' },
+  { method: 'POST', path: '/api/chat/mcp/tools', desc: '拉取 MCP 服务器工具列表' },
+  { method: 'POST', path: '/api/chat/stream', desc: '流式补全（SSE）' },
 ];
 
 /** 编译后的路由表（含 match 正则），供 hub 与 hub-aware 鉴权重用。 */

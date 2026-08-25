@@ -1,126 +1,121 @@
 /**
- * chat 模块 repository —— 唯一可调用 core/adapters/db 的文件。
+ * chat 模块 repository —— chat_config / chat_conversations / app_settings(llm:*) 唯一 DB 访问点。
+ *
+ * 工作空间隔离：config 与会话按当前活跃工作空间（从全局指针 settings:activeWorkspace 解析，
+ * 兜底 'ws-default'）；llm:* 全局设置键（供应商目录 / MCP / 默认参数 / API Key）按参考项目
+ * scope.js 语义固定在 global 作用域（isGlobalSettingsKey 含 llm: 前缀）。
+ *
+ * 加密约定（AGENTS.md § 8）：chat_config.secrets 整块加密落库；app_settings llm:* 中
+ * 敏感键（llm:apikeys 等）以 is_encrypted=1 存储，读取时按标记解密。
  */
 
-const CONV_COLUMNS = 'id, title, created_at, updated_at';
-const MSG_COLUMNS = 'id, conversation_id, role, content, created_at';
+/** 未设置活跃工作空间时的兜底（与前端默认工作空间一致）。 */
+export const DEFAULT_WORKSPACE_ID = 'ws-default';
+/** 全局作用域（settings:activeWorkspace 与 llm:* 所在处），与 settings 模块约定一致。 */
+const GLOBAL_WORKSPACE_ID = 'global';
+const SETTINGS_POINTER_KEY = 'settings:activeWorkspace';
 
-export function createChatRepository(db) {
-  /** 生成 `?, ?, ...` 占位串（仅用于 IN 子句）。 */
-  function placeholders(n) {
-    return new Array(n).fill('?').join(', ');
-  }
-  /**
-   * 事务：把事务适配器（tx）包装成同接口 repository 传给回调（详见 notes/repository.js）。
-   * @template T
-   * @param {(tx: ReturnType<typeof createChatRepository>) => Promise<T>} fn
-   */
-  function transaction(fn) {
-    return db.transaction((txDb) => fn(createChatRepository(txDb)));
-  }
+/**
+ * @param {import('../../../../../packages/contracts/types/index.js').DbAdapter} db
+ * @param {{ decrypt?: (payload: string) => Promise<string>|string }} [deps]
+ */
+export function createChatRepository(db, { decrypt } = {}) {
+  const dec = decrypt || ((payload) => payload);
 
   return {
-    transaction,
-
-    /**
-     * 会话列表（含消息数、最后一条消息预览），按最近活跃排序，游标分页。
-     * cursor 为 [updatedAt, id] 复合键（路由层已解码）。多取一条判断是否有下一页。
-     *
-     * 避免旧实现“每行 3 个相关子查询”的 N+1 式开销：
-     * 只对本页会话（≤ limit+1 条）做 2 次批量查询——
-     * COUNT 分组统计 + ROW_NUMBER 窗口函数取每条会话的最新消息。
-     */
-    async listConversations({ cursor = null, limit = 50 } = {}) {
-      const where = [];
-      const params = [];
-      if (cursor) {
-        where.push('(c.updated_at < ? OR (c.updated_at = ? AND c.id < ?))');
-        params.push(cursor[0], cursor[0], cursor[1]);
-      }
-      let sql = 'SELECT c.id, c.title, c.created_at, c.updated_at FROM chat_conversations c';
-      if (where.length > 0) sql += ' WHERE ' + where.join(' AND ');
-      sql += ' ORDER BY c.updated_at DESC, c.id DESC LIMIT ?';
-      params.push(limit + 1);
-      const rows = await db.query(sql, params);
-      if (rows.length === 0) return [];
-
-      const page = rows.slice(0, limit);
-      const ids = page.map((r) => r.id);
-      const ph = placeholders(ids.length);
-      const [counts, lastMsgs] = await Promise.all([
-        db.query(
-          'SELECT conversation_id, COUNT(*) AS n FROM chat_messages ' +
-            'WHERE conversation_id IN (' + ph + ') GROUP BY conversation_id',
-          ids,
-        ),
-        db.query(
-          'SELECT conversation_id, content, role FROM (' +
-            'SELECT m.conversation_id, m.content, m.role, ' +
-            'ROW_NUMBER() OVER (PARTITION BY m.conversation_id ORDER BY m.created_at DESC, m.id DESC) AS rn ' +
-            'FROM chat_messages m WHERE m.conversation_id IN (' + ph + ')' +
-          ') WHERE rn = 1',
-          ids,
-        ),
+    /** 解析当前活跃工作空间 id（读全局指针，兜底默认工作空间）。 */
+    async resolveWorkspaceId() {
+      const rows = await db.query('SELECT value FROM app_settings WHERE workspace_id = ? AND key = ?', [
+        GLOBAL_WORKSPACE_ID,
+        SETTINGS_POINTER_KEY,
       ]);
-      const countMap = new Map(counts.map((r) => [r.conversation_id, Number(r.n)]));
-      const lastMap = new Map(lastMsgs.map((r) => [r.conversation_id, r]));
-      return rows.map((r) => ({
-        id: r.id,
-        title: r.title,
-        created_at: Number(r.created_at),
-        updated_at: Number(r.updated_at),
-        message_count: countMap.get(r.id) ?? 0,
-        last_message: lastMap.get(r.id)?.content ?? null,
-        last_role: lastMap.get(r.id)?.role ?? null,
-      }));
+      return (rows[0] && rows[0].value) || DEFAULT_WORKSPACE_ID;
+    },
+
+    /** 读某工作空间 chat_config 行（config 明文 + secrets 密文）；不存在返回 null。 */
+    async loadConfig(ws) {
+      const rows = await db.query('SELECT config, secrets FROM chat_config WHERE workspace_id = ?', [ws]);
+      return rows[0] || null;
+    },
+
+    /** 写入/更新某工作空间 chat_config（secrets 以密文整块落库；同工作空间 upsert）。 */
+    async upsertConfig(ws, configJson, secretsEncrypted, updatedAt) {
+      await db.run(
+        `INSERT INTO chat_config (workspace_id, config, secrets, updated_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT(workspace_id) DO UPDATE SET config = excluded.config, secrets = excluded.secrets, updated_at = excluded.updated_at`,
+        [ws, configJson, secretsEncrypted, updatedAt],
+      );
+    },
+
+    /** 读全局 llm:* 设置键（原始行，含 is_encrypted 标记；敏感键由 service 解密）。 */
+    async loadGlobalLlm() {
+      const rows = await db.query(
+        "SELECT key, value, is_encrypted FROM app_settings WHERE workspace_id = ? AND key LIKE 'llm:%'",
+        [GLOBAL_WORKSPACE_ID],
+      );
+      const out = {};
+      for (const r of rows || []) {
+        out[r.key] = {
+          value: r.value,
+          isEncrypted: !!r.is_encrypted,
+          reveal: async () => (r.is_encrypted ? dec(r.value) : r.value),
+        };
+      }
+      return out;
+    },
+
+    /** 写全局 llm:* 设置键（upsert，落到 global 作用域；敏感键由调用方标记加密）。 */
+    async upsertGlobalSetting(key, value, { isEncrypted = false, encrypt } = {}) {
+      const stored = isEncrypted && encrypt ? await encrypt(value) : value;
+      await db.run(
+        `INSERT INTO app_settings (workspace_id, key, value, is_encrypted, updated_at) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(workspace_id, key) DO UPDATE SET value = excluded.value, is_encrypted = excluded.is_encrypted, updated_at = excluded.updated_at`,
+        [GLOBAL_WORKSPACE_ID, key, stored, isEncrypted ? 1 : 0, Date.now()],
+      );
+    },
+
+    /** 会话列表（按 pinned 置顶 + 最近活跃倒序；与参考项目一致，整表返回）。 */
+    async listConversations(ws) {
+      return db.query(
+        'SELECT * FROM chat_conversations WHERE workspace_id = ? ORDER BY pinned DESC, updated_at DESC',
+        [ws],
+      );
     },
 
     /** 单个会话；不存在返回 null。 */
-    async getConversation(id) {
-      const rows = await db.query('SELECT ' + CONV_COLUMNS + ' FROM chat_conversations WHERE id = ?', [id]);
-      return rows[0] ?? null;
+    async getConversation(ws, id) {
+      const rows = await db.query('SELECT * FROM chat_conversations WHERE id = ? AND workspace_id = ?', [id, ws]);
+      return rows[0] || null;
     },
 
-    async createConversation({ id, title, createdAt, updatedAt }) {
+    /** 写入/更新会话（upsert：完整覆盖非主键列，保留 created_at）。 */
+    async upsertConversation(ws, c, createdAt, updatedAt) {
       await db.run(
-        'INSERT INTO chat_conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)',
-        [id, title, createdAt, updatedAt],
+        `INSERT INTO chat_conversations
+          (id, workspace_id, title, group_id, tag_ids, favorite, pinned, archived, provider, model, prompt_id, params, messages, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+          title = excluded.title, group_id = excluded.group_id, tag_ids = excluded.tag_ids,
+          favorite = excluded.favorite, pinned = excluded.pinned, archived = excluded.archived,
+          provider = excluded.provider, model = excluded.model, prompt_id = excluded.prompt_id,
+          params = excluded.params, messages = excluded.messages, updated_at = excluded.updated_at`,
+        [
+          c.id, ws, c.title, c.groupId, JSON.stringify(c.tagIds),
+          c.favorite ? 1 : 0, c.pinned ? 1 : 0, c.archived ? 1 : 0,
+          c.provider, c.model, c.promptId, JSON.stringify(c.params),
+          JSON.stringify(c.messages), createdAt, updatedAt,
+        ],
       );
-      return { id, title, created_at: createdAt, updated_at: updatedAt };
     },
 
-    async touchConversation(id, updatedAt) {
-      await db.run('UPDATE chat_conversations SET updated_at = ? WHERE id = ?', [updatedAt, id]);
-    },
-
-    /** 返回是否删除了行（供 service 判断 404，免先读后写）。 */
-    async deleteConversation(id) {
-      // 消息经 ON DELETE CASCADE 清除
-      const result = await db.run('DELETE FROM chat_conversations WHERE id = ?', [id]);
-      return result.changes > 0;
-    },
-
-    /** 某会话全部消息（时间升序）。 */
-    async listMessages(conversationId) {
-      const rows = await db.query(
-        'SELECT ' + MSG_COLUMNS + ' FROM chat_messages WHERE conversation_id = ? ORDER BY created_at ASC, id ASC',
-        [conversationId],
-      );
-      return rows.map((r) => ({
-        id: r.id,
-        conversationId: r.conversation_id,
-        role: r.role,
-        content: r.content,
-        createdAt: Number(r.created_at),
-      }));
-    },
-
-    async createMessage({ id, conversationId, role, content, createdAt }) {
-      await db.run(
-        'INSERT INTO chat_messages (id, conversation_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)',
-        [id, conversationId, role, content, createdAt],
-      );
-      return { id, conversationId, role, content, createdAt };
+    /** 批量删除会话（受控循环逐条删除，与参考项目一致；ids 已由 service 校验长度）。 */
+    async deleteConversations(ws, ids) {
+      let removed = 0;
+      for (const id of ids) {
+        const r = await db.run('DELETE FROM chat_conversations WHERE id = ? AND workspace_id = ?', [id, ws]);
+        removed += r.changes || 0;
+      }
+      return { removed };
     },
   };
 }

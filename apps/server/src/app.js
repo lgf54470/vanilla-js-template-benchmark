@@ -111,8 +111,13 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
   const notesService = createNotesService({ repository: notesRepository, logger: log });
   const notesRoutes = createNotesRoutes({ service: notesService, logger: log });
 
-  const chatRepository = createChatRepository(db);
-  const chatService = createChatService({ repository: chatRepository, logger: log });
+  const chatRepository = createChatRepository(db, { decrypt: (p) => crypto.decryptField(p) });
+  const chatService = createChatService({
+    repository: chatRepository,
+    encrypt: (p) => crypto.encryptField(p),
+    decrypt: (p) => crypto.decryptField(p),
+    logger: log,
+  });
   const chatRoutes = createChatRoutes({ service: chatService, logger: log });
 
   // ---------- 鉴权装配 ----------
