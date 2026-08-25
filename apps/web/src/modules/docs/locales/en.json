@@ -1,0 +1,59 @@
+{
+  "menu": {
+    "title": "Documentation",
+    "introduction": "Introduction",
+    "getStarted": "Get Started",
+    "tutorials": "Tutorials",
+    "changelog": "Changelog"
+  },
+  "wip": "Sub-module demo",
+  "introduction": {
+    "title": "Introduction",
+    "desc": "An overview of the template architecture: single entry, modular directories, decoupled modules.",
+    "s1": "Architecture",
+    "s1p": "The root has exactly one index.html as the single entry. Everything else is organized by directory:",
+    "l1": "js/core/ — core runtime: boot, router, settings, i18n, UI kit, App Shell",
+    "l2": "js/modules/ — business modules: one directory per top-level sidebar menu",
+    "l3": "assets/css/ — design system (vendored build output, all styles & palettes)",
+    "l4": "assets/fonts/ — local fonts, zero CDN requests",
+    "s2": "Zero dependencies",
+    "s2p": "No npm, no build step, no server required. Double-click index.html to run (file:// with hash routing), or serve it with any static server. Fonts, icons and styles are all local files.",
+    "s3": "Decoupling",
+    "s3p": "Modules never reference each other. Each module only talks to the core layer (App.ui / App.icon / ctx), so adding, removing or breaking any module cannot affect the others."
+  },
+  "getStarted": {
+    "title": "Get Started",
+    "desc": "Run the template and add your first module in three steps.",
+    "s1": "Run",
+    "s1p": "Open index.html directly in a browser (works from file://), or serve the folder with any static server (e.g. python -m http.server).",
+    "s2": "Add a module",
+    "s2p": "Every top-level sidebar menu is one module. Creating one takes three steps:",
+    "step1": "Create the directory js/modules/<name>/",
+    "step2": "Write manifest.js (metadata) + i18n.js (module dictionary) + module.js (implementation)",
+    "step3": "Register the directory name in MODULE_DIRS inside js/core/boot.js",
+    "s3": "No changes needed",
+    "s3p": "You never touch index.html or any core file to add a module — the sidebar, routing and lazy loading are all derived from the module registry."
+  },
+  "tutorials": {
+    "title": "Tutorials",
+    "desc": "The module contract: manifest metadata, lazy implementation and sub-modules.",
+    "s1": "Manifest (manifest.js)",
+    "s1p": "Declares id, trilingual title, icon, route, optional css, children and i18nFile (lazy-loaded module dictionary):",
+    "code1": "App.registerModule({ id: 'mymod', title: { en: 'My Mod', 'zh-CN': '我的模块' }, icon: 'settings', route: '/mymod', load: 'module.js', i18nFile: 'i18n.js' })",
+    "s2": "Implementation (module.js)",
+    "s2p": "Lazy-loaded on first visit. Registers a render function that returns the content HTML:",
+    "code2": "App.defineModule({ id: 'mymod', render: function (route, ctx) { return App.ui.placeholderCard(ctx.t, 'settings', ctx.t('mymod.title'), ctx.t('mymod.desc')); } })",
+    "s3": "Sub-modules (second-level menus)",
+    "s3p": "Add a children array in the manifest; each child gets its own route and implementation file. All four pages you are browsing are sub-modules of the docs module."
+  },
+  "changelog": {
+    "title": "Changelog",
+    "desc": "Version history and notable changes of this template.",
+    "v1": "v1.0.0 — initial release",
+    "l1": "Pure HTML/JS/CSS, zero external dependencies",
+    "l2": "Single root index.html with PREPAINT first-frame theme script",
+    "l3": "Sidebar menu = module, second-level menu = sub-module, fully decoupled",
+    "l4": "Hash router with lazy module loading (works from file://)",
+    "l5": "Theme settings panel, trilingual i18n, drag-resizable sidebar, mobile drawer"
+  }
+}

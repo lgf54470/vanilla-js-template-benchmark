@@ -1,0 +1,59 @@
+{
+  "menu": {
+    "title": "文档",
+    "introduction": "简介",
+    "getStarted": "快速开始",
+    "tutorials": "教程",
+    "changelog": "更新日志"
+  },
+  "wip": "子模块演示",
+  "introduction": {
+    "title": "简介",
+    "desc": "模板架构概览:单一入口、模块化目录、模块间解耦。",
+    "s1": "架构",
+    "s1p": "根目录只有一个 index.html 作为唯一入口,其余全部按目录组织:",
+    "l1": "js/core/ — 核心运行时:引导、路由、设置、i18n、UI 组件、App Shell",
+    "l2": "js/modules/ — 业务模块:侧边栏每个一级菜单对应一个目录",
+    "l3": "assets/css/ — 设计系统(内置编译产物,含全部风格与调色板)",
+    "l4": "assets/fonts/ — 本地字体,零 CDN 请求",
+    "s2": "零外部依赖",
+    "s2p": "无需 npm、无需构建、无需服务器。直接双击 index.html 即可运行(file:// 协议,Hash 路由);也可放到任意静态服务器。字体、图标、样式均为本地文件。",
+    "s3": "解耦原则",
+    "s3p": "模块之间互不引用:每个模块只通过核心层暴露的 API(App.ui / App.icon / ctx)工作,新增、删除或出错的模块都不会影响其它模块。"
+  },
+  "getStarted": {
+    "title": "快速开始",
+    "desc": "运行模板,并三步添加你的第一个模块。",
+    "s1": "运行",
+    "s1p": "直接用浏览器打开 index.html(file:// 即可);或用任意静态服务器托管本目录(如 python -m http.server)。",
+    "s2": "新增模块",
+    "s2p": "侧边栏每个一级菜单就是一个模块,三步完成创建:",
+    "step1": "创建目录 js/modules/<name>/",
+    "step2": "编写 manifest.js(元信息)+ i18n.js(模块词典)+ module.js(实现)",
+    "step3": "在 js/core/boot.js 的 MODULE_DIRS 中登记目录名",
+    "s3": "无需改动其它文件",
+    "s3p": "新增模块不需要触碰 index.html 或任何核心文件——侧边栏、路由、懒加载全部由模块注册表自动推导。"
+  },
+  "tutorials": {
+    "title": "教程",
+    "desc": "模块契约:清单元信息、懒加载实现与子模块。",
+    "s1": "清单(manifest.js)",
+    "s1p": "声明 id、三语言标题、图标、路由、可选 css、children 与 i18nFile(懒加载的模块词典):",
+    "code1": "App.registerModule({ id: 'mymod', title: { en: 'My Mod', 'zh-CN': '我的模块' }, icon: 'settings', route: '/mymod', load: 'module.js', i18nFile: 'i18n.js' })",
+    "s2": "实现(module.js)",
+    "s2p": "首次访问路由时才懒加载,注册 render 函数返回内容区 HTML:",
+    "code2": "App.defineModule({ id: 'mymod', render: function (route, ctx) { return App.ui.placeholderCard(ctx.t, 'settings', ctx.t('mymod.title'), ctx.t('mymod.desc')); } })",
+    "s3": "子模块(二级菜单)",
+    "s3p": "在清单的 children 中声明子模块,每个子模块拥有独立路由与实现文件。你正在浏览的四个页面就是 docs 模块下的子模块。"
+  },
+  "changelog": {
+    "title": "更新日志",
+    "desc": "本模板的版本历史与重要变更。",
+    "v1": "v1.0.0 — 初始版本",
+    "l1": "纯 HTML/JS/CSS,零外部依赖",
+    "l2": "根目录单一 index.html + 首帧主题 PREPAINT 脚本",
+    "l3": "侧边栏菜单 = 模块,二级菜单 = 子模块,完全解耦",
+    "l4": "Hash 路由 + 模块懒加载(file:// 可直接运行)",
+    "l5": "主题设置面板、三语言 i18n、可拖拽调宽侧边栏、移动端抽屉"
+  }
+}

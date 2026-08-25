@@ -1,0 +1,59 @@
+{
+  "menu": {
+    "title": "文件",
+    "introduction": "簡介",
+    "getStarted": "快速開始",
+    "tutorials": "教學",
+    "changelog": "更新日誌"
+  },
+  "wip": "子模組示範",
+  "introduction": {
+    "title": "簡介",
+    "desc": "模板架構概覽:單一入口、模組化目錄、模組間解耦。",
+    "s1": "架構",
+    "s1p": "根目錄只有一個 index.html 作為唯一入口,其餘全部按目錄組織:",
+    "l1": "js/core/ — 核心執行時:引導、路由、設定、i18n、UI 元件、App Shell",
+    "l2": "js/modules/ — 業務模組:側邊欄每個一級選單對應一個目錄",
+    "l3": "assets/css/ — 設計系統(內置建置產物,含全部風格與調色板)",
+    "l4": "assets/fonts/ — 本機字型,零 CDN 請求",
+    "s2": "零外部依賴",
+    "s2p": "無需 npm、無需建置、無需伺服器。直接雙擊 index.html 即可執行(file:// 協定,Hash 路由);也可放到任意靜態伺服器。字型、圖示、樣式均為本機檔案。",
+    "s3": "解耦原則",
+    "s3p": "模組之間互不引用:每個模組只透過核心層暴露的 API(App.ui / App.icon / ctx)工作,新增、刪除或出錯的模組都不會影響其它模組。"
+  },
+  "getStarted": {
+    "title": "快速開始",
+    "desc": "執行模板,並三步加入你的第一個模組。",
+    "s1": "執行",
+    "s1p": "直接用瀏覽器開啟 index.html(file:// 即可);或用任意靜態伺服器託管本目錄(如 python -m http.server)。",
+    "s2": "新增模組",
+    "s2p": "側邊欄每個一級選單就是一個模組,三步完成建立:",
+    "step1": "建立目錄 js/modules/<name>/",
+    "step2": "編寫 manifest.js(元資訊)+ i18n.js(模組辭典)+ module.js(實作)",
+    "step3": "在 js/core/boot.js 的 MODULE_DIRS 中登記目錄名",
+    "s3": "無需改動其它檔案",
+    "s3p": "新增模組不需要觸碰 index.html 或任何核心檔案——側邊欄、路由、懶載入全部由模組註冊表自動推導。"
+  },
+  "tutorials": {
+    "title": "教學",
+    "desc": "模組契約:清單元資訊、懶載入實作與子模組。",
+    "s1": "清單(manifest.js)",
+    "s1p": "宣告 id、三語言標題、圖示、路由、可選 css、children 與 i18nFile(懶載入的模組辭典):",
+    "code1": "App.registerModule({ id: 'mymod', title: { en: 'My Mod', 'zh-CN': '我的模組' }, icon: 'settings', route: '/mymod', load: 'module.js', i18nFile: 'i18n.js' })",
+    "s2": "實作(module.js)",
+    "s2p": "首次造訪路由時才懶載入,註冊 render 函式回傳內容區 HTML:",
+    "code2": "App.defineModule({ id: 'mymod', render: function (route, ctx) { return App.ui.placeholderCard(ctx.t, 'settings', ctx.t('mymod.title'), ctx.t('mymod.desc')); } })",
+    "s3": "子模組(二級選單)",
+    "s3p": "在清單的 children 中宣告子模組,每個子模組擁有獨立路由與實作檔案。你正在瀏覽的四個頁面就是 docs 模組下的子模組。"
+  },
+  "changelog": {
+    "title": "更新日誌",
+    "desc": "本模板的版本歷史與重要變更。",
+    "v1": "v1.0.0 — 初始版本",
+    "l1": "純 HTML/JS/CSS,零外部依賴",
+    "l2": "根目錄單一 index.html + 首幀主題 PREPAINT 腳本",
+    "l3": "側邊欄選單 = 模組,二級選單 = 子模組,完全解耦",
+    "l4": "Hash 路由 + 模組懶載入(file:// 可直接執行)",
+    "l5": "主題設定面板、三語言 i18n、可拖曳調寬側邊欄、行動端抽屜"
+  }
+}

@@ -12,6 +12,7 @@ export const MODULE_IDS = {
   DASHBOARD: 'dashboard',
   TASKS: 'tasks',
   APPS: 'apps',
+  DOCS: 'docs',
   NOTES: 'notes',
   CHAT: 'chat',
   SETTINGS: 'settings',
