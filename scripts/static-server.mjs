@@ -22,9 +22,14 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
 };
 
-/** 严格 CSP（禁止内联脚本/样式，缓解令牌存 Web Storage 的 XSS 敞口）。 */
+/**
+ * 严格 CSP（缓解令牌存 Web Storage 的 XSS 敞口，ADR-0011）。
+ * - script-src 'self'：禁止内联/远程脚本（令牌被 XSS 窃取的主防线），保持严格；
+ * - style-src 含 'unsafe-inline'：html-template 设计系统依赖运行时内联 CSS 变量
+ *   （theme-init PREPAINT、--sidebar-width 拖拽、--radius/字体选择器），详见 ADR-0011。
+ */
 export const STRICT_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
   "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
 
 /**

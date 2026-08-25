@@ -55,7 +55,7 @@ wrangler d1 execute vanilla-js-template --file db/migrations/0001_init.sql
   Referrer-Policy: no-referrer
 
 /index.html
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
 ```
 
 API 响应（`/api/*`）已内置安全头（`securityHeadersMiddleware`），无需在 Worker 侧重复配置。
