@@ -8,7 +8,7 @@
 
 ## 目录
 
-1. [黄金法则（先读这十条）](#1-黄金法则先读这十条)
+1. [黄金法则（先读这十三条）](#1-黄金法则先读这十三条)
 2. [开始任何任务前的检查清单](#2-开始任何任务前的检查清单)
 3. [目录速查](#3-目录速查)
 4. [新增/修改前端模块的标准流程](#4-新增修改前端模块的标准流程)
@@ -28,7 +28,7 @@
 
 ---
 
-## 1. 黄金法则（先读这十条）
+## 1. 黄金法则（先读这十三条）
 
 1. **不装第三方运行时包**。唯一例外是 `hono`。拿不准某个能力是否有零依赖替代方案，先去 `ARCHITECTURE.md § 2` 查，没有就先写 ADR 提案，不要直接 `npm install`。
 2. **模块之间禁止直接 `import`**。`modules/x` 只能 `import` 自己内部文件、`core/*`、`shared/*`，跨模块协作走事件总线 / Store 命名空间 / 各自后端 API（详见 § 4）。
@@ -40,6 +40,9 @@
 8. **禁止 `alert/confirm/prompt`**，用 `shared/components/composed/{Dialog,ConfirmDialog,Toast}`。
 9. **每次改动都要打日志**，用统一 `logger`，禁止裸 `console.log`（调试完要么删掉要么升级为正式日志调用）。
 10. **提交信息必须逐文件说明改动到方法/组件级别**，不允许"fix bug"这种空洞描述（§ 13 有完整模板）。
+11. **静态服务只走白名单目录，绝不把仓库根当静态根**。静态文件只能来自 `apps/web` 与 `packages`，任何静态处理器必须拒绝点文件路径（`.env`/`.data`/`.git` 等）。新增前端路由是 History API **客户端路由**：**不需要也不允许**在服务端加对应文件，刷新/直达由静态服务器的 SPA 回退（返回 `index.html`）兜底，否则深链接 404。
+12. **任何"按 IP"判定（限流/计数/锁定）只能用 core 注入的 `clientIp`**：默认取 socket 地址，仅当显式 `TRUST_PROXY=true`（位于可信反代之后）才解析 `X-Forwarded-For`。禁止在模块里自己读该头——客户端可任意伪造，绕过按 IP 防护。
+13. **任何进程内 Map/Set（失败计数、撤销黑名单、缓存等）必须内存有界**：设容量上限 + 条目 TTL/惰性清理，防止被无限增长耗尽内存（DoS）。
 
 ## 2. 开始任何任务前的检查清单
 
@@ -47,6 +50,8 @@
 - [ ] `shared/` 里有没有已经能用的组件/工具函数？先搜索再动手写，避免重复造轮子（需求 3 的核心诉求）。
 - [ ] 涉及新表/新字段吗？先看 § 8 的命名与加密判断标准。
 - [ ] 涉及登录态或密码/密钥吗？先看 § 9 红线。
+- [ ] 涉及静态文件服务 / 按 IP 判定 / 进程内计数缓存吗？对照黄金法则 11~13 条。
+- [ ] 新增 `app_settings` 敏感 key 吗？必须同步登记到 `ENCRYPTED_SETTING_KEYS` 并保持 `<domain>:<name>` 格式。
 - [ ] 预计新文件会不会超过 300 行？如果预计会超 500 行，动手前先规划拆分方式（见 § 12），不要写到超限再回头拆。
 - [ ] 这个改动是否是一次架构级取舍（新依赖、新的跨模块例外、放弃某方案）？是的话先写 ADR 草稿，不要代码和文档分开两次提交。
 
@@ -67,7 +72,7 @@
 ## 4. 新增/修改前端模块的标准流程
 
 1. 在 `packages/contracts/module-ids.js` 新增模块 id 常量（前后端唯一真源）。
-2. 创建 `apps/web/src/modules/<id>/`，至少包含：`module.config.js`（菜单/路由/权限清单）、`index.js`（`mount()`/`unmount()`）、`locales/{zh-CN,zh-TW,en}.json`。
+2. 创建 `apps/web/src/modules/<id>/`，至少包含：`module.config.js`（菜单/路由/权限清单）、`index.js`（`mount()`/`unmount()`）、`locales/{zh-CN,zh-TW,en}.json`。`children[].path` 即 History API 客户端路由（支持 `:param`），**不要**在服务器/静态配置里为它建文件——刷新/直达由 SPA 回退处理（黄金法则 11）。
 3. 子菜单对应 `views/<sub-id>/`，每个子模块自成一个视图目录，**子模块之间同样不能互相 import**，共享逻辑经由本模块的 `state.js`/`api.js`。
 4. 模块所有对外数据请求必须经过本模块的 `api.js`，`api.js` 内部调用 `core/api-client`，**不允许模块文件里出现裸 `fetch(`**。
 5. 模块私有组件放 `modules/<id>/components/`；如果这个组件与业务无关、别的模块很可能也要用，直接放到 `shared/components/`，不要先放模块私有"以后再说"——按 § 6 决策树立刻判断。
@@ -89,6 +94,7 @@
 5. 涉及敏感字段，先查 § 9 判断是否需要加密，写入前调用 `encryptFields()`，读出后调用 `decryptFields()`，不要在 `service.js` 里手写零散的加解密调用。
 6. 为 `routes.js` 补充集成测试（用 Hono `app.request()`，不需要真实起服务器），为 `service.js` 补充单元测试。
 7. 如果本模块需要被其他模块调用，新增 `public-api.js` 并写清楚它导出的每个函数的输入输出契约（JSDoc），其余文件保持模块私有。
+8. 新增任何"按 IP"逻辑（限流/计数）必须用注入的 `clientIp`（黄金法则 12）；任何进程内计数/黑名单必须设容量上限 + TTL（黄金法则 13）。
 
 ## 6. 组件复用决策树
 
@@ -122,7 +128,7 @@
 
 ## 8. 数据库变更流程
 
-1. 判断表归属：全局配置 → 写入 `app_settings`（key 按 `<domain>:<name>` 命名，如 `settings:display`、`accounts:webdav`）；业务数据 → 新表，命名为 `[module]_[entity]`。
+1. 判断表归属：全局配置 → 写入 `app_settings`（key 必须 `<domain>:<name>` 且通过 `assertValidKey`，敏感项必须同步登记 `ENCRYPTED_SETTING_KEYS`）；业务数据 → 新表，命名为 `[module]_[entity]`。
 2. 判断是否需要加密：只要字段属于下表任一类别，**必须**加密：
 
    | 类别 | 示例字段 |
@@ -150,7 +156,11 @@
 
 - 会话令牌只能通过 `core/api-client`（前端）/`core/adapters/auth`（后端）读写，不要在业务模块代码里直接操作 `localStorage`/`sessionStorage` 里的 token 字段。
 - 任何新增的对外接口，默认必须经过 `X-Auth-Password` 中间件校验；新增"公开接口"（无需鉴权）必须在 PR 描述与提交正文中显式说明原因。
-- 打印日志时，**严禁把密码、token、API Key、加密密钥输出到日志**，哪怕是 `debug` 级别。日志里出现这些字段必须先脱敏（如只打印后 4 位或直接打印 `[REDACTED]`）。
+- **客户端 IP 一律取 core 注入的 `clientIp`**（默认 socket 地址，仅 `TRUST_PROXY=true` 时解析 `X-Forwarded-For`）；禁止在模块里自读 `X-Forwarded-For` 作为来源（可被伪造绕过按 IP 锁定）。
+- **生产模式（`NODE_ENV=production` 或 cloudflare/vercel/deno 平台）禁止任何内置默认密码/密钥**：`AUTH_PASSWORD_HASH` 未配置必须拒绝启动（fail-closed），杜绝默认凭据上生产。
+- 会话令牌统一由 `core/auth/tokens` 签发/校验（payload 含 `jti`）；登出/吊销必须走 `core/auth/revocation` 黑名单，禁止自造令牌格式或绕过撤销。
+- 任何进程内计数/黑名单 Map（失败次数、撤销 jti 等）必须设容量上限 + TTL 清理，防止内存耗尽 DoS。
+- 打印日志时，**严禁把密码、token、API Key、加密密钥输出到日志**，哪怕是 `debug` 级别。`logger` 会对 `ip`/`password`/`token`/`apiKey`/`secret` 等字段名自动脱敏为 `[REDACTED]`；敏感数据只放 fields，不要拼进 message 字符串。
 - 不要自己实现新的加解密逻辑，统一调用 `core/crypto` 暴露的 `encryptField`/`decryptField`/`encryptFields`/`decryptFields`。
 
 ## 10. 日志埋点规范
@@ -242,6 +252,10 @@ Closes #128
 - [ ] 有没有硬编码的颜色/圆角/间距/字号字面量？
 - [ ] SQL 是否全部参数化？敏感字段是否已加密？
 - [ ] 是否有裸 `fetch`、裸 `console.log`、`alert/confirm/prompt`？
+- [ ] 静态服务是否只暴露白名单目录、拒绝点文件、SPA 路由有回退？（黄金法则 11）
+- [ ] "按 IP"判定是否走 core `clientIp`（未直接信任 `X-Forwarded-For`）？（黄金法则 12）
+- [ ] 进程内 Map/Set 是否有容量上限与 TTL？（黄金法则 13）
+- [ ] 生产是否 fail-closed（无内置默认密码/密钥）？令牌撤销、设置 key 白名单是否覆盖？
 - [ ] 新文件是否有超过 500 行的风险？
 - [ ] 是否补充了对应层级的测试？
 - [ ] 提交信息是否逐文件说明到方法/组件级别？
@@ -267,6 +281,11 @@ Closes #128
 | 删除/更新前先 `SELECT` 判断存在 | 用 DELETE/UPDATE 的 `changes` 计数判断 404 |
 | 动态长度 IN 生成不定 SQL | 固定块大小 + 空串填充，SQL 形状恒定命中语句缓存 |
 | `bindSlice` 整切片订阅 / 写后整表重拉 | 选择器订阅渲染字段 + 用响应数据本地更新 |
+| 把仓库根目录当静态根（`/.env`、`/.data/app.db` 可被直接下载） | 静态服务只暴露 `apps/web`/`packages` 白名单 + 拒绝点文件 + SPA 回退（黄金法则 11） |
+| 直接读 `X-Forwarded-For` 当来源 IP | 用 core `clientIp`（默认 socket；`TRUST_PROXY=true` 才解析 XFF，黄金法则 12） |
+| 无上限的 Map 记失败次数/黑名单 | 设容量上限 + TTL 惰性清理（黄金法则 13） |
+| 生产漏配密码哈希时用内置默认密码 | 生产模式未配置即拒绝启动（fail-closed，见 § 9） |
+| 设置 key 任意字符串直接读写 | 必须 `<domain>:<name>`（`assertValidKey`）+ 敏感项登记加密清单 |
 | PR 描述"优化了一些代码" | 逐文件列出改动，见 § 13 示例 |
 
 ## 16. 何时需要写文档

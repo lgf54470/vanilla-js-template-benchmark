@@ -381,6 +381,8 @@ store.subscribe('notes', (state) => { /* 重渲染相关组件 */ });
 
 基于原生 `History API`（`pushState` + `popstate`），路由表由所有模块的 `module.config.js` 的 `children[].path` 汇总生成，不需要单独维护一份路由配置文件（避免"新增模块要改两个地方"的重复劳动）。路由匹配后调用对应模块的懒加载 `mount()`，切换路由时先调用上一个模块的 `unmount()` 做清理，防止内存泄漏与事件监听残留。
 
+**深链接 / 刷新**：客户端路由（如 `/notes/:id`）在浏览器刷新或直达时由静态服务器**回退返回 `index.html`**（dev 与生产反代均需配置，见 § 10），由前端路由接管渲染。服务端不为客户端路由生成页面或文件——新增模块**不需要也不允许**在服务端加静态文件，否则会造成文件泄露面或深链接 404（S-01 修复先例）。
+
 ### 5.6 i18n 系统
 
 - 全局公共文案（导航、通用按钮、错误提示）：`core/i18n/locales/{zh-CN,zh-TW,en}.json`。
@@ -509,13 +511,15 @@ interface DbAdapter {
 POST /api/auth/login
   body: { password, duration }         # duration ∈ 预设枚举 或 'until-browser-close'
   →  校验 password（与 AUTH_PASSWORD_HASH 常数时间比较）
-  →  签发会话令牌：base64url(header).base64url(payload{exp,sid,dur}).signature
+  →  签发会话令牌：base64url(header).base64url(payload{exp,sid,dur,jti}).signature
      signature = HMAC-SHA256(header+"."+payload, AUTH_TOKEN_SECRET) 经 crypto.subtle 计算
+     jti = 每令牌唯一 UUID，用于服务端撤销（登出即失效）
   →  响应 { token, expiresAt }
 
 后续所有请求：
   Header: X-Auth-Password: <token>
-  → auth 中间件用 crypto.subtle.verify 校验签名与 exp，失败返回 401
+  → auth 中间件校验：签名（常数时间比较）→ exp → jti 未入撤销黑名单
+     → payload 形态（dur 合法枚举、sid/jti 短字符串），失败返回 401
 ```
 
 未使用标准 `Authorization: Bearer`，而是复用自定义头 `X-Auth-Password` 承载会话令牌——这是需求 9 明确指定的方案名，好处是前后端只需认识**一个头**，登录态与后续鉴权语义统一，不需要区分"首次登录传密码、之后传 token 用另一个头"这类双头模式。
@@ -545,6 +549,12 @@ POST /api/auth/login
 **已知取舍**：Header 承载令牌（而非 httpOnly Cookie）意味着令牌对 XSS 可见，这是为了满足"自定义头 `X-Auth-Password`"这一明确方案而接受的权衡，缓解措施见 § 10 安全基线（严格 CSP、禁止 `innerHTML` 注入未转义内容）。
 
 **暴力破解防护**：登录接口按来源 IP + 时间窗口计数（进程内缓存，Cloudflare 场景可选配 KV 做跨实例计数），连续失败触发指数退避锁定，日志以 `warn` 级别记录并附带 `X-Trace-Id`。
+
+**来源 IP 信任模型（S-02）**：来源 IP 默认取传输层 socket 地址（`env.__clientIp`，node 入口注入）；**仅当显式配置 `TRUST_PROXY=true`（服务位于可信反向代理之后）才解析 `X-Forwarded-For`**。否则客户端可任意伪造该头，绕过按 IP 锁定并撑爆计数 Map（计数 Map 有容量上限 + TTL 惰性清理）。
+
+**默认凭据 fail-closed（S-06）**：生产模式（`NODE_ENV=production` 或 cloudflare/vercel/deno 平台）未配置 `AUTH_PASSWORD_HASH` 时**拒绝启动**；开发默认密码 `admin123` 仅在非生产环境的内存中生成（不写库、不写 `.env`）。
+
+**会话撤销（S-04）**：令牌 payload 含 `jti`，登出（`POST /api/auth/logout`）把该 jti 加入 `core/auth/revocation` 进程内黑名单直到过期，令牌立即失效。多实例/无状态平台下黑名单为尽力而为（每实例独立），跨实例一致性需外部存储。
 
 ### 6.5 缓存系统
 
@@ -600,6 +610,8 @@ log.error('failed to persist note', err, { noteId, traceId });
 **自动定位到文件/行号**：由于生产环境不做打包混淆（§ 2 决策的直接收益），`new Error().stack` 解析出的 `file:line:column` 与源码物理位置完全一致，`core/logger` 内部统一实现"跳过 logger 自身调用帧，取第一条业务代码调用帧"的栈帧解析逻辑，因此调用方无需手动传 `file`/`function`，也不会因为打包而失真。
 
 **TraceID 全链路贯穿**：后端为每个请求生成 `X-Trace-Id`（`crypto.randomUUID()`），通过响应头回传；前端 `core/api-client` 发起请求时若无进行中的 traceId 则生成一个新的并携带，使得"一次用户点击 → 前端日志 → 网络请求 → 后端日志"可以用同一个 ID 串联排查。
+
+**自动脱敏（S-10）**：`logger` 对字段名匹配 `ip`/`password`/`token`/`apiKey`/`secret`/`authorization`/`cookie` 的值一律输出 `[REDACTED]`（含顶层字符串字段，`ip` 用词边界匹配避免误伤 `skip` 等普通词）。敏感数据只放附加字段（fields），**不拼进 message 字符串**。
 
 ### 6.7 错误处理与统一响应契约
 
@@ -717,7 +729,15 @@ jobs:
 ## 10. 安全基线
 
 - **XSS**：组件库统一使用安全的 DOM API（`textContent`、显式转义后的 `innerHTML` 辅助函数），`shared/utils` 提供唯一允许的 `renderSafeHTML()` 转义工具，禁止裸用 `innerHTML` 拼接用户输入。
-- **CSP**：后端为所有 HTML 响应下发严格 `Content-Security-Policy`（禁止内联脚本、限制 script-src 为自身域），缓解 § 6.4 中"令牌存于 Web Storage"带来的 XSS 风险敞口。
+- **CSP**：后端为所有 HTML 响应下发严格 `Content-Security-Policy`（禁止内联脚本、限制 script-src 为自身域），缓解 § 6.4 中"令牌存于 Web Storage"带来的 XSS 风险敞口；平台部署（Vercel/Pages/静态托管）必须在静态侧显式配置同等 CSP（见 `docs/deploy/`）。
+- **安全响应头（S-03）**：API 响应统一经 `securityHeadersMiddleware` 下发 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`。
+- **静态资源边界（S-01）**：任何静态服务只允许白名单目录（`apps/web`、`packages`），拒绝点文件路径（`.env`/`.data`/`.git` 等）；非资源路径 SPA 回退到 `index.html`。**绝不把仓库根/文件系统根暴露为静态根**——否则密钥与数据库文件可被直接下载（已实测复现并修复）。
+- **来源 IP 信任（S-02）**：默认取 socket 地址；仅显式 `TRUST_PROXY=true`（可信反代之后）解析 `X-Forwarded-For`。所有进程内 Map/Set（限流计数、撤销黑名单、缓存）必须有容量上限 + TTL 惰性清理，防内存耗尽 DoS。
+- **默认凭据 fail-closed（S-06）**：生产模式未配置 `AUTH_PASSWORD_HASH` 拒绝启动；开发默认密码只存在于非生产内存中。
+- **会话撤销（S-04）**：令牌带 `jti`，登出即入 `core/auth/revocation` 黑名单；校验时防御性检查 `dur`/`sid`/`jti` 形态，拒绝畸形但签名有效的 payload。
+- **设置 key 白名单（S-05）**：`app_settings` key 必须 `<domain>:<name>`（`assertValidKey`），畸形 key 一律 400；解密后的敏感项读取留审计日志。
+- **日志脱敏（S-10）**：`ip`/`password`/`token`/`apiKey`/`secret` 等字段名自动输出 `[REDACTED]`。
+- **已接受风险（ADR-0009）**：令牌存 Web Storage（以严格 CSP + jti 撤销缓解）与笔记/聊天内容明文存储（敏感字段仍走 AES-GCM）记录在案；出现多用户/合规审计需求时触发重估（Cookie 会话、字段级加密）。
 - **CSRF**：由于鉴权走自定义头而非 Cookie 自动携带，天然不受传统 CSRF 攻击影响（跨站请求无法设置自定义头）。
 - **SQL 注入**：§ 6.3 参数化 SQL 硬约束 + 静态检查。
 - **敏感信息**：§ 6.3 字段级加密 + 环境变量存放密钥，`.env` 强制加入 `.gitignore`，仓库仅保留 `.env.example`。
@@ -745,7 +765,17 @@ jobs:
 
 ## 13. 新增能力 Checklist
 
-- 新增前端模块 / 后端模块 / 语言 / 部署平台的具体操作步骤见 [`AGENTS.md`](./AGENTS.md)（本文档只定义"是什么"，AGENTS.md 定义"怎么做"）。
+新增前端模块 / 后端模块 / 语言 / 部署平台的具体操作步骤见 [`AGENTS.md`](./AGENTS.md)（本文档只定义"是什么"，AGENTS.md 定义"怎么做"）。新增任何能力前，对照本文档以下红线逐条自检：
+
+- **静态边界（§ 5.5、§ 10）**：不把仓库根当静态根，不新增任何"服务端静态文件"；客户端路由刷新/直达靠 SPA 回退。
+- **鉴权（§ 6.4）**：新增接口默认过 `X-Auth-Password`；令牌统一 `core/auth/tokens` 签发（含 `jti`）；撤销走 `core/auth/revocation`；生产 fail-closed 无内置默认凭据。
+- **来源 IP（§ 6.4）**：任何按 IP 判定只用注入的 `clientIp`，默认不信 `X-Forwarded-For`（仅 `TRUST_PROXY=true`）。
+- **内存有界（§ 6.5）**：任何进程内 Map/Set（计数、黑名单、缓存）设容量上限 + TTL。
+- **设置 KV（§ 6.3）**：`app_settings` key 必须 `<domain>:<name>`，敏感项登记加密清单。
+- **日志（§ 6.6）**：敏感字段名自动脱敏；敏感数据只放 fields，不拼进 message。
+- **数据与查询（§ 6.3、§ 6.5）**：SQL 参数化；敏感字段加密；游标分页；列表带 LIMIT；禁 N+1 与循环内 DB 调用；统计走 TTL 缓存。
+- **前端渲染（§ 10）**：禁裸 `innerHTML`/`alert/confirm/prompt`；`bindSlice` 传选择器；写操作本地更新不整表重拉。
+- **文档同步（§ 11）**：架构级取舍写 ADR；疑难 Bug 写 `docs/bug/`；性能超预算写 `docs/perf/`。
 
 ## 14. 附录
 
