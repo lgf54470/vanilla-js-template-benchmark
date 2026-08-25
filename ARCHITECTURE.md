@@ -396,12 +396,13 @@ store.subscribe('notes', (state) => { /* 重渲染相关组件 */ });
 - 统一错误归一化：非 2xx 响应转换为带 `code`/`message`/`traceId` 的标准错误对象。
 - 401 时自动广播 `auth:session-expired` 事件，由 `layout` 层监听并跳转登录页，模块自身无需处理鉴权失效逻辑。
 - 请求自动携带 `X-Trace-Id`（`crypto.randomUUID()` 生成），与后端日志贯穿关联，见 § 6.7。
+- **GET 响应缓存（stale-while-revalidate，内置）**：默认 TTL 30s、上限 100 条（FIFO）。新鲜命中零网络请求；过期立即返回旧值并后台静默刷新；未命中合并并发重复请求。POST/PUT/DELETE 按集合前缀失效缓存，且 `notes`/`chat` 的写同时失效 `dashboard` 聚合。失败响应不缓存；确需实时数据时用 `{ cache: false }` 显式绕过。
 
 ### 5.8 前端性能与体积优化
 
 - **代码分割**：模块 `mount: () => import('./index.js')` 天然分割，未激活模块的 JS/CSS 不会被下载。
 - **样式懒加载**：模块私有样式通过 `import.meta.url` 定位并用 `CSSStyleSheet` + `adoptedStyleSheets` 懒加载注入，避免一次性加载所有模块的 CSS。
-- **无打包器但不等于无优化**：`just build` 阶段仅做"资源指纹化（文件名 hash，用于强缓存）+ 目录拷贝"，静态资源设置 `Cache-Control: max-age=31536000, immutable`，`index.html` 设置 `no-cache`。
+- **无打包器但不等于无优化**：`just build` 阶段做"按文件内容指纹化 + 目录拷贝"——每个 `.js/.css` 以内容 sha1 前 8 位改名（`name.<hash>.ext`），只有内容变化的文件才换 URL，任意单文件改动不会击穿其余文件的 1 年 immutable 缓存；构建器同步重写全部相对 `import`/`new URL(...)` 引用，目标缺失即构建失败（产物无悬挂引用）。`index.html` 保持 `no-cache`。
 - **首屏关键路径**：`index.html` 内联最小化的 `tokens.css` 关键子集 + 主题探测脚本，其余样式异步加载，避免白屏。
 
 ## 6. 后端架构
@@ -547,18 +548,23 @@ POST /api/auth/login
 
 ### 6.5 缓存系统
 
-两层缓存，均为进程内实现（`core/cache`，一个 ~100 行的 Map + TTL 工具，无需 Redis）：
+两层进程内缓存（`core/cache`，一个 ~100 行的 Map + TTL 工具，无需 Redis）；前端另有 api-client 内置的 GET SWR 缓存（§ 5.7，写路径按集合前缀失效）：
 
 1. **请求级缓存（Request-scoped）**：同一个请求内多次读取同一份 `app_settings` 只查一次库，用 Hono `c.set`/`c.get` 存取，请求结束后自动失效，避免单请求内的 N+1。
 2. **热数据缓存（Process-wide TTL）**：`app_settings` 整表、鉴权密码哈希等高频读取数据常驻内存，TTL 默认 60s，写操作（`PUT /api/settings/*`）执行**写穿透（write-through）**：先写库，成功后立即更新/失效缓存，不等待下一次 TTL 过期。
 
 **边缘一致性说明**：Cloudflare Workers 是多实例分布式运行，进程内缓存天然是"尽力而为的最终一致"，因此 TTL 刻意设得较短（60s）且限定在读多写少的数据（配置类），避免对强一致性敏感的数据（如鉴权状态）使用长 TTL 缓存。
 
-**查询优化**：
+**查询优化（性能红线，新增模块/查询前对照）**：
 
-- 所有分页一律使用**游标分页（keyset pagination）**：`WHERE created_at < ? ORDER BY created_at DESC LIMIT ?`，索引命中 O(log n)，替代 `OFFSET n LIMIT m` 的 O(n) 扫描。
-- 严禁在 `repository.js` 的循环体内发起数据库调用（N+1 反模式），批量读取一律用 `WHERE id IN (?, ?, ...)` 或 `service.js` 层做一次性 JOIN。
-- 每条新增索引必须在对应迁移文件注释中说明命中的查询场景，便于后续审查是否为"无用索引"（写放大代价）。
+- 所有分页一律使用**游标分页（keyset pagination）**：`WHERE created_at < ? ORDER BY created_at DESC LIMIT ?`，索引命中 O(log n)，替代 `OFFSET n LIMIT m` 的 O(n) 扫描；列表必须带 `LIMIT`，禁止无界全表。
+- 严禁在 `repository.js` 的循环体内发起数据库调用（N+1 反模式）。列表需要"计数/最新一条"等每行聚合字段时，用窗口函数（`ROW_NUMBER() OVER (PARTITION BY ...)`）或对本页数据做 2 次批量查询，**禁止每行相关子查询**（chat 会话列表先例：旧实现每行 3 个子查询 → 窗口函数 + 本页 IN）。
+- 批量 IN 用**固定块大小**（notes 仓库 `queryInChunks`：50 个/块 + 空串填充），使 SQL 字符串恒定，命中 SQLite 适配器的 prepared statement 缓存；动态长度 IN 会生成不定 SQL，既无法命中缓存又让缓存键无限膨胀。
+- 批量写用单条多行 INSERT（如 `INSERT ... VALUES (?, ?), (?, ?) ...`），禁止循环内逐条 `db.run`。
+- 删除/更新的 404 判断用 DELETE/UPDATE 的 `changes` 计数，禁止"先读后写"。
+- 统计/聚合类接口（全表 COUNT 等，数据量增大后为 O(n)）必须走进程内 TTL 缓存（dashboard 5s 先例），避免每次请求重算。
+- 每条新增索引必须在对应迁移文件注释中说明命中的查询场景，便于后续审查是否为"无用索引"（写放大代价）；游标/排序键建复合索引（如 `(created_at, id)`）。
+- 写路径尽量在事务内完成并直接构造返回值，避免事务后再整读（如 `updateNote` 返回 DTO 而非重新 `getNote`）。
 
 ### 6.6 日志系统
 
@@ -704,6 +710,7 @@ jobs:
 | 后端冷启动到首次响应 | Cloudflare < 50ms / Node 容器 < 200ms | 部署后实测记录 |
 | 数据库单请求查询复杂度 | 关键路径 O(1)/O(log n)，杜绝全表扫描 | 迁移文件索引审查 + `EXPLAIN QUERY PLAN` |
 | `app_settings` 读取 | 命中进程内缓存时 O(1)，未命中时单次索引查询 | 见 § 6.5 |
+| 列表/统计接口 | 本页 O(log n)，统计走 TTL 缓存，禁止每行相关子查询 | 见 § 6.5 性能红线 |
 
 任何导致预算超出的变更，必须在 `docs/perf/` 下新增记录说明原因与权衡（例如"引入某功能导致首屏 +8KB，因为省去了一次额外请求"）。
 
