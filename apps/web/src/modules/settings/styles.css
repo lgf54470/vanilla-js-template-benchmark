@@ -1,52 +1,5 @@
-/* settings 模块样式 —— 全部使用 design token（AGENTS.md § 7）。 */
-
-.settings-view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-6);
-  max-width: 720px;
-}
-
-.settings-view__header h2 {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  margin: 0;
-}
-
-.settings-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.settings-form__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.settings-form__label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: hsl(var(--color-foreground));
-}
-
-.settings-form__radios {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.settings-form__radio {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: hsl(var(--color-foreground));
-  cursor: pointer;
-}
-
-.settings-form__radio input {
-  accent-color: hsl(var(--color-primary));
-}
+/* settings 模块样式聚合入口（分片见 styles/ 目录，AGENTS.md § 12）。 */
+@import url('./styles/layout.css');
+@import url('./styles/form.css');
+@import url('./styles/display.css');
+@import url('./styles/avatar.css');

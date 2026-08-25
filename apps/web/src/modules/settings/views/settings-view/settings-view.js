@@ -1,121 +1,131 @@
 /**
- * settings-view：显示（语言/主题）、个人资料（用户名）。
+ * settings 视图 — 页面外壳 + 子页分发 + 事件委托（移植自 html-template settings/module.js）。
  *
- * - 语言/主题经 core/settings 内核读写（setLocale/setTheme）：内核统一负责
- *   applySettings / persistSettings / 服务端防抖同步 / 事件广播，视图不再直接
- *   读写后端接口（此前直接写 settings:display 会把侧边栏设置覆盖回默认）；
- * - 个人资料写入 profile.username（与参考项目 Settings → Profile 字段一致，
- *   经 applySettingValue 走同一内核链路）；
- * - 网关密码修改已移除：密码哈希仅来自环境变量 AUTH_PASSWORD_HASH，不入库。
+ * - 5 个子页（个人资料/账号/外观/通知/显示）由 mount 传入的 childId 分发渲染，
+ *   页内子导航（sp-nav）与主侧边栏二级菜单一致；
+ * - 真实 input 的 change/input 事件委托写入设置内核（逐键 input 走 noRerender
+ *   不抢焦点；change/选择/开关后重渲染）；自定义控件（下拉选项/日历日/翻页）与
+ *   头像选择器交互在此处理；
+ * - 订阅 app:settingschanged：外观页的主题/侧边栏/色板/分段控件由 app-shell 委托
+ *   写入后，本视图据此重渲染当前子页。
  */
-
 import { BaseComponent, defineComponent } from '../../../../core/component/index.js';
-import { h } from '../../../../shared/utils/dom.js';
-import { toast } from '../../../../shared/utils/ui.js';
+import { iconSvg } from '../../../../shared/icons/index.js';
+import { escHtml, notFound } from '../../../../shared/utils/ui.js';
+import { pageProfile } from './page-profile.js';
+import { pageAccount, calendarNav } from './page-account.js';
+import { pageAppearance } from './page-appearance.js';
+import { pageNotifications } from './page-notifications.js';
+import { pageDisplay } from './page-display.js';
+import { installAvatarPicker } from './avatar-picker.js';
 
-const LOCALES = [
-  { value: 'zh-CN', label: '简体中文' },
-  { value: 'zh-TW', label: '繁體中文' },
-  { value: 'en', label: 'English' },
+/** 页内子导航（与主侧边栏二级菜单一致，不含暂未移植的大模型）。 */
+const NAV = [
+  { id: 'profile', route: '/settings', icon: 'user-cog', titleKey: 'settings.profile.title' },
+  { id: 'account', route: '/settings/account', icon: 'wrench', titleKey: 'settings.account.title' },
+  { id: 'appearance', route: '/settings/appearance', icon: 'palette', titleKey: 'settings.appearance.title' },
+  { id: 'notifications', route: '/settings/notifications', icon: 'bell', titleKey: 'settings.notifications.title' },
+  { id: 'display', route: '/settings/display', icon: 'monitor', titleKey: 'settings.display.title' },
 ];
 
-const THEMES = [
-  { value: 'system', labelKey: 'theme.system' },
-  { value: 'light', labelKey: 'theme.light' },
-  { value: 'dark', labelKey: 'theme.dark' },
-];
+const PAGES = {
+  profile: pageProfile,
+  account: pageAccount,
+  appearance: pageAppearance,
+  notifications: pageNotifications,
+  display: pageDisplay,
+};
 
 class SettingsView extends BaseComponent {
-  /** 当前设置（内核持有，单一事实源）。 */
+  /** 当前设置快照（内核单一事实源）。 */
   get settings() {
     return this.settingsService.getSettings();
   }
 
-  saveDisplay() {
-    const t = this.t;
-    const current = this.settings;
-    const locale = this.querySelector('[name="setting-locale"]')?.value ?? current.locale;
-    const theme = this.querySelector('input[name="setting-theme"]:checked')?.value ?? current.theme;
-    try {
-      if (locale !== current.locale) this.settingsService.setLocale(locale);
-      if (theme !== current.theme) this.settingsService.setTheme(theme);
-      toast(t('settings.saved'));
-      this.render();
-    } catch (err) {
-      this.logger.error('settings display save failed', err);
-      toast(t('settings.saveFailed'), 'error');
-    }
-  }
+  connectedCallback() {
+    // app:settingschanged：外观/主题/侧边栏/通知等控件写入后重渲染当前子页
+    // （input 逐键走 noRerender，不触发，避免抢焦点）
+    this.on(document, 'app:settingschanged', () => this.render());
 
-  saveProfile() {
-    const t = this.t;
-    const name = this.querySelector('#profile-name')?.value?.trim() ?? '';
-    try {
-      this.settingsService.applySettingValue('profile.username', name);
-      this.ctx?.refreshProfile?.();
-      toast(t('settings.saved'));
-      this.render();
-    } catch (err) {
-      this.logger.error('settings profile save failed', err);
-      toast(t('settings.saveFailed'), 'error');
-    }
+    // change：选择/复选/单选/失焦（写入后可重渲染同步 UI）
+    // input：逐键输入（noRerender，不重渲染避免抢焦点）
+    this.on(this, 'change', (e) => {
+      const el = e.target;
+      if (el && el.hasAttribute && el.hasAttribute('data-setting')) {
+        const value = el.type === 'checkbox' ? !!el.checked : el.value;
+        this.settingsService.applySettingValue(el.getAttribute('data-setting'), value);
+      }
+    });
+    this.on(this, 'input', (e) => {
+      const el = e.target;
+      if (el && el.hasAttribute && el.hasAttribute('data-setting')) {
+        const value = el.type === 'checkbox' ? !!el.checked : el.value;
+        this.settingsService.applySettingValue(el.getAttribute('data-setting'), value, true);
+      }
+    });
+    // 自定义控件：下拉选项 / 日历选日与清除 / 日历翻页（写值统一走设置内核）
+    this.on(this, 'click', (e) => {
+      const target = e.target;
+      if (!target || !target.closest) return;
+      const opt = target.closest('[data-select-option]');
+      if (opt) {
+        this.settingsService.applySettingValue(opt.getAttribute('data-setting'), opt.getAttribute('data-value'));
+        return;
+      }
+      const calDay = target.closest('[data-calendar-day]');
+      if (calDay) {
+        this.settingsService.applySettingValue('account.dob', calDay.getAttribute('data-value'));
+        return;
+      }
+      const calClear = target.closest('[data-calendar-clear]');
+      if (calClear) {
+        this.settingsService.applySettingValue('account.dob', '');
+        return;
+      }
+      const calPrev = target.closest('[data-calendar-prev]');
+      const calNext = target.closest('[data-calendar-next]');
+      if (calPrev || calNext) {
+        calendarNav(calPrev ? -1 : 1, { t: this.t, settings: this.settings });
+      }
+    });
+
+    installAvatarPicker(this);
+    super.connectedCallback();
   }
 
   render() {
     const t = this.t;
-    const s = this.settings;
-    const locale = s.locale ?? this.i18n.locale;
-    const theme = s.theme ?? 'system';
-    const username = s.profile?.username ?? '';
+    const settings = this.settings;
+    const pageId = this.childId ?? 'profile';
+    const ctx = { t, settings, moduleRegistry: this.ctx?.moduleRegistry ?? [] };
 
-    this.replaceChildren(h('div', { class: 'settings-view' }, [
-      h('div', { class: 'settings-view__header' }, [
-        h('h2', {}, t('settings.view.title')),
-        h('p', { class: 'text-muted text-sm' }, t('settings.view.subtitle')),
-      ]),
-      // 显示
-      h('fb-card', { title: t('settings.display.title') }, [
-        h('div', { class: 'settings-form' }, [
-          h('label', { class: 'settings-form__field' }, [
-            h('span', { class: 'settings-form__label' }, t('settings.display.locale')),
-            h('select', { class: 'fb-select__control', name: 'setting-locale' },
-              LOCALES.map((l) => h('option', { value: l.value, selected: locale === l.value }, l.label))),
-          ]),
-          h('div', { class: 'settings-form__field' }, [
-            h('span', { class: 'settings-form__label' }, t('settings.display.theme')),
-            h('div', { class: 'settings-form__radios' },
-              THEMES.map((th) => h('label', { class: 'settings-form__radio' }, [
-                h('input', { type: 'radio', name: 'setting-theme', value: th.value, checked: theme === th.value }),
-                h('span', {}, t(th.labelKey)),
-              ]))),
-          ]),
-          h('button', { class: 'fb-btn fb-btn--primary fb-btn--sm', type: 'button', onClick: () => this.saveDisplay() }, t('common.save')),
-        ]),
-      ]),
-      // 个人资料
-      h('fb-card', { title: t('settings.profile.title') }, [
-        h('div', { class: 'settings-form' }, [
-          h('label', { class: 'settings-form__field' }, [
-            h('span', { class: 'settings-form__label' }, t('settings.profile.name')),
-            h('input', {
-              class: 'fb-input__control',
-              id: 'profile-name',
-              type: 'text',
-              maxlength: '50',
-              placeholder: t('settings.profile.namePlaceholder'),
-              value: username,
-            }),
-          ]),
-          h('button', { class: 'fb-btn fb-btn--primary fb-btn--sm', type: 'button', onClick: () => this.saveProfile() }, t('common.save')),
-        ]),
-      ]),
-      // 密码提示（仅显示说明，无修改表单）
-      h('fb-card', { title: t('settings.security.title') }, [
-        h('div', { class: 'settings-form' }, [
-          h('p', { class: 'text-muted text-sm' }, t('settings.security.envOnlyHint')),
-        ]),
-      ]),
-    ]));
+    const renderer = PAGES[pageId] ?? null;
+    const bodyHtml = renderer ? renderer(ctx) : notFound(t);
+
+    const navHtml = NAV.map(
+      (n) =>
+        `<a href="#${n.route}" data-link="${n.route}" class="sp-nav-link${n.id === pageId ? ' is-active' : ''}">` +
+        iconSvg(n.icon, { class: 'size-4' }) +
+        `<span>${escHtml(t(n.titleKey))}</span>` +
+        '</a>'
+    ).join('');
+
+    this.innerHTML =
+      '<div class="sp-page">' +
+      '<div class="sp-page-head">' +
+      `<h1>${escHtml(t('settings.title'))}</h1>` +
+      `<p>${escHtml(t('settings.description'))}</p>` +
+      '</div>' +
+      '<div class="sp-sep"></div>' +
+      '<div class="sp-body">' +
+      '<aside class="sp-nav-col"><nav class="sp-nav">' +
+      navHtml +
+      '</nav></aside>' +
+      '<div class="sp-content">' +
+      bodyHtml +
+      '</div>' +
+      '</div>' +
+      '</div>';
   }
 }
 

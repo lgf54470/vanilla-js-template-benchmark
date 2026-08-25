@@ -1,26 +1,108 @@
 {
   "menu": {
-    "title": "设置",
-    "general": "通用设置"
+    "title": "设置"
   },
-  "view": {
-    "title": "设置",
-    "subtitle": "管理显示、个人资料与安全选项"
+  "title": "设置",
+  "description": "管理你的账号设置并设置电子邮件偏好。",
+  "profile": {
+    "title": "个人资料",
+    "description": "这是其他人在网站上看到你的方式。",
+    "username": {
+      "label": "用户名",
+      "placeholder": "shadcn",
+      "description": "这是你的公开显示名称。可以是你的真实姓名或化名。你每 30 天只能更改一次。"
+    },
+    "email": {
+      "label": "电子邮件",
+      "placeholder": "输入你的邮箱地址",
+      "descriptionBefore": "你可以通过",
+      "emailSettings": "电子邮件设置"
+    },
+    "bio": {
+      "label": "简介",
+      "placeholder": "简单介绍一下你自己",
+      "descriptionBefore": "你可以",
+      "mention": "提及",
+      "descriptionAfter": "其他用户和组织以链接到他们。"
+    },
+    "urls": {
+      "label": "链接",
+      "description": "添加指向你的网站、博客或社交媒体资料的链接。",
+      "add": "添加链接"
+    },
+    "submit": "更新个人资料"
+  },
+  "account": {
+    "title": "账号",
+    "description": "更新你的账号设置。设置你的首选语言和时区。",
+    "name": {
+      "label": "名称",
+      "placeholder": "你的名字",
+      "description": "这是将显示在你的个人资料和电子邮件中的名称。"
+    },
+    "dob": {
+      "label": "出生日期",
+      "description": "你的出生日期用于计算你的年龄。",
+      "placeholder": "选择日期",
+      "weekdays": "日,一,二,三,四,五,六",
+      "clear": "清除"
+    },
+    "language": {
+      "label": "语言",
+      "selectPlaceholder": "选择语言",
+      "searchPlaceholder": "搜索语言...",
+      "noResults": "未找到语言。",
+      "description": "这是仪表盘中将使用的语言。"
+    },
+    "submit": "更新账号"
+  },
+  "appearance": {
+    "title": "外观",
+    "description": "自定义应用的外观。在日间和夜间主题之间自动切换。",
+    "reset": "重置外观"
+  },
+  "notifications": {
+    "title": "通知",
+    "description": "配置你接收通知的方式。",
+    "notifyLabel": "通过以下方式通知我...",
+    "type": {
+      "all": "所有新消息",
+      "mentions": "私信和提及",
+      "none": "无"
+    },
+    "emailSection": "电子邮件通知",
+    "communication": {
+      "label": "交流邮件",
+      "description": "接收关于你账号活动的电子邮件。"
+    },
+    "marketing": {
+      "label": "营销邮件",
+      "description": "接收关于新产品、功能等的电子邮件。"
+    },
+    "social": {
+      "label": "社交邮件",
+      "description": "接收好友请求、关注等电子邮件。"
+    },
+    "security": {
+      "label": "安全邮件",
+      "description": "接收关于你账号活动和安全的电子邮件。"
+    },
+    "mobile": {
+      "label": "为我的移动设备使用不同设置",
+      "descriptionBefore": "你可以",
+      "mobileSettings": "移动设置",
+      "descriptionAfter": "页面管理你的移动端通知。"
+    },
+    "submit": "更新通知"
   },
   "display": {
     "title": "显示",
-    "locale": "界面语言",
-    "theme": "主题"
-  },
-  "profile": {
-    "title": "个人资料",
-    "name": "显示名称",
-    "namePlaceholder": "你的名字（显示在顶栏头像旁）"
-  },
-  "security": {
-    "title": "安全",
-    "envOnlyHint": "网关密码通过环境变量 AUTH_PASSWORD_HASH 配置，修改后请重启服务生效。使用 just auth-set-password 生成哈希。"
-  },
-  "saved": "已保存",
-  "saveFailed": "保存失败，请重试"
+    "description": "打开或关闭项目以控制应用中显示的内容。",
+    "sidebar": {
+      "label": "侧边栏",
+      "description": "选择你希望在侧边栏中显示的项目。"
+    },
+    "locked": "无法隐藏",
+    "lockHint": "设置菜单与显示页无法隐藏,以确保你随时可以回来修改这些选项。"
+  }
 }

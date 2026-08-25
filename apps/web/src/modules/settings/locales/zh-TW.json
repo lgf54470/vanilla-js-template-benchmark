@@ -1,26 +1,108 @@
 {
   "menu": {
-    "title": "設定",
-    "general": "一般設定"
+    "title": "設定"
   },
-  "view": {
-    "title": "設定",
-    "subtitle": "管理顯示、個人資料與安全選項"
+  "title": "設定",
+  "description": "管理你的帳號設定並設定電子郵件偏好。",
+  "profile": {
+    "title": "個人資料",
+    "description": "這是其他人在網站上看到你的方式。",
+    "username": {
+      "label": "使用者名稱",
+      "placeholder": "shadcn",
+      "description": "這是你的公開顯示名稱。可以是你的真實姓名或化名。你每 30 天只能變更一次。"
+    },
+    "email": {
+      "label": "電子郵件",
+      "placeholder": "輸入你的電子郵件地址",
+      "descriptionBefore": "你可以透過",
+      "emailSettings": "電子郵件設定"
+    },
+    "bio": {
+      "label": "簡介",
+      "placeholder": "簡單介紹一下你自己",
+      "descriptionBefore": "你可以",
+      "mention": "提及",
+      "descriptionAfter": "其他使用者或組織以連結到他們。"
+    },
+    "urls": {
+      "label": "連結",
+      "description": "新增指向你的網站、部落格或社群媒體個人資料的連結。",
+      "add": "新增連結"
+    },
+    "submit": "更新個人資料"
+  },
+  "account": {
+    "title": "帳號",
+    "description": "更新你的帳號設定。設定你的首選語言和時區。",
+    "name": {
+      "label": "名稱",
+      "placeholder": "你的名字",
+      "description": "這將顯示在你的個人資料和電子郵件中。"
+    },
+    "dob": {
+      "label": "出生日期",
+      "description": "你的出生日期用於計算你的年齡。",
+      "placeholder": "選擇日期",
+      "weekdays": "日,一,二,三,四,五,六",
+      "clear": "清除"
+    },
+    "language": {
+      "label": "語言",
+      "selectPlaceholder": "選擇語言",
+      "searchPlaceholder": "搜尋語言...",
+      "noResults": "找不到語言。",
+      "description": "這是儀表板中將使用的語言。"
+    },
+    "submit": "更新帳號"
+  },
+  "appearance": {
+    "title": "外觀",
+    "description": "自訂應用程式的外觀。在日間和夜間主題之間自動切換。",
+    "reset": "重設外觀"
+  },
+  "notifications": {
+    "title": "通知",
+    "description": "設定你接收通知的方式。",
+    "notifyLabel": "透過以下方式通知我...",
+    "type": {
+      "all": "所有新訊息",
+      "mentions": "私訊和提及",
+      "none": "無"
+    },
+    "emailSection": "電子郵件通知",
+    "communication": {
+      "label": "交流郵件",
+      "description": "接收關於你帳號活動的電子郵件。"
+    },
+    "marketing": {
+      "label": "行銷郵件",
+      "description": "接收關於新產品、功能等的電子郵件。"
+    },
+    "social": {
+      "label": "社交郵件",
+      "description": "接收好友請求、追蹤等電子郵件。"
+    },
+    "security": {
+      "label": "安全郵件",
+      "description": "接收關於你帳號活動和安全的電子郵件。"
+    },
+    "mobile": {
+      "label": "為我的行動裝置使用不同的設定",
+      "descriptionBefore": "你可以",
+      "mobileSettings": "行動設定",
+      "descriptionAfter": "頁面管理你的行動通知。"
+    },
+    "submit": "更新通知"
   },
   "display": {
     "title": "顯示",
-    "locale": "介面語言",
-    "theme": "主題"
-  },
-  "profile": {
-    "title": "個人資料",
-    "name": "顯示名稱",
-    "namePlaceholder": "你的名字（顯示在頂欄頭像旁）"
-  },
-  "security": {
-    "title": "安全",
-    "envOnlyHint": "網關密碼透過環境變數 AUTH_PASSWORD_HASH 設定，修改後請重啟服務生效。使用 just auth-set-password 生成哈希。"
-  },
-  "saved": "已儲存",
-  "saveFailed": "儲存失敗，請重試"
+    "description": "開啟或關閉項目以控制應用程式中顯示的內容。",
+    "sidebar": {
+      "label": "側邊欄",
+      "description": "選擇你希望在側邊欄中顯示的項目。"
+    },
+    "locked": "無法隱藏",
+    "lockHint": "設定選單與顯示頁無法隱藏,以確保你隨時可以回來修改這些選項。"
+  }
 }
