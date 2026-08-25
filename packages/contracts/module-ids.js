@@ -13,6 +13,7 @@ export const MODULE_IDS = {
   TASKS: 'tasks',
   APPS: 'apps',
   DOCS: 'docs',
+  APIHUB: 'apihub',
   NOTES: 'notes',
   CHAT: 'chat',
   SETTINGS: 'settings',

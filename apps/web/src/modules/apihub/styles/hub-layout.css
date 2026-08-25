@@ -1,0 +1,199 @@
+/* ============================================================
+ * apihub 模块私有样式（懒加载）
+ * ------------------------------------------------------------
+ * API Hub 三栏工作台：左侧分组/标签/鉴权默认，中间路由列表，
+ * 右侧请求构建器 + 响应查看（Postman 风格）。
+ * 移植自参考项目 js/modules/apihub/module.css（100% 对齐）。
+ * 全部样式以 .hub- 前缀限定作用域，颜色一律使用设计系统变量，
+ * 自动跟随深浅主题。
+ * 适配：参考项目用 [data-content-area]:has(.hub-page) 占满视口（三栏各自独立滚动
+ * 的前提是 .hub-grid 的网格行高有界）。本项目外壳多一层滚动 viewport
+ * （div[data-slot=scroll-area-viewport].size-full.overflow-y-auto），若只对视图
+ * 元素设 height:100%，会解析到内容高的 p-4 上，整页交给外壳滚动而非三栏独立滚动。
+ * 因此：content-area 含 .hub-page 时关闭外壳整页滚动并让 p-4 撑满视口，
+ * 与参考 [data-content-area]:has(.hub-page){height:100%} 等价。
+ * ============================================================ */
+
+/* ---------- 页面骨架 ---------- */
+/* 桌面（≥861px，三栏网格生效）视口占满：关闭外壳整页滚动并让 p-4 撑满视口，
+   三栏各自独立滚动。移动端（≤860px）保持参考行为：堆叠 + 页面整体滚动。 */
+@media (min-width: 861px) {
+  [data-slot='scroll-area-viewport']:has(.hub-page) {
+    overflow: hidden;
+  }
+  [data-content-area]:has(.hub-page) {
+    height: 100%;
+  }
+}
+fb-apihub-view {
+  display: block;
+  height: 100%;
+}
+.hub-mount {
+  height: 100%;
+}
+.hub-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 36rem;
+  gap: 1rem;
+}
+.hub-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.hub-head h1 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-family: var(--font-heading-base, inherit);
+}
+.hub-head p {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  margin-top: 0.125rem;
+  max-width: 52rem;
+}
+.hub-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hub-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1.15fr);
+  /* 行高 = 容器高：列内 max-height/min-height 才生效，三栏各自独立滚动 */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (max-width: 1330px) {
+  .hub-grid {
+    grid-template-columns: 230px minmax(0, 1fr);
+    /* 左/中栏占满视口各自滚动；下方运行面板按内容展开，页面整体滚动 */
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .hub-run {
+    grid-column: 1 / -1;
+    min-height: 28rem;
+  }
+}
+@media (max-width: 860px) {
+  .hub-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .hub-side {
+    max-height: none;
+  }
+}
+.hub-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  overflow: hidden;
+}
+.hub-side {
+  max-height: 100%;
+}
+.hub-side-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem;
+}
+.hub-list {
+  max-height: 100%;
+}
+.hub-run {
+  max-height: 100%;
+}
+.hub-list-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+/* ---------- 侧栏区块 ---------- */
+.hub-section {
+  flex: 1 1 50%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.25rem 0 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.hub-section:last-child {
+  border-bottom: 0;
+}
+.hub-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.375rem;
+}
+.hub-section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+/* 公共分组树组件宿主：占满区块剩余高度，内部独立滚动（样式见 shared/components/composed/group-tree.js） */
+.hub-section .gt-tree {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hub-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.hub-section-title svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.hub-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  outline: none;
+}
+.hub-icon-btn:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.hub-icon-btn svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+

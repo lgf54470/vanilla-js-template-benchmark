@@ -1,0 +1,21 @@
+/* ============================================================
+ * apihub 模块私有样式（懒加载）——按 AGENTS.md § 12 拆分聚合。
+ * 各部分：
+ *   hub-layout.css  页面骨架 / 侧栏区块 / 分组树宿主（186 行）
+ *   hub-tree.css    树节点 / 路由行标签 / Switch / 路由行 / 方法列 / 鉴权徽章 / ⋯ 按钮
+ *   hub-list.css    列表头部（搜索 + 筛选）
+ *   hub-runner.css  右侧请求构建器 / 响应区 / 语法高亮
+ *   hub-history.css 历史列表
+ *   hub-dialogs.css 弹窗 / 自定义下拉 / 鉴权选择行
+ *   hub-menus.css   路由右键菜单 / 标签 Popover / 日志设置弹层 / 自定义复选框
+ * 移植自参考项目 js/modules/apihub/module.css（100% 对齐），
+ * 全部样式以 .hub- 前缀限定作用域，颜色一律使用设计系统变量。
+ * ============================================================ */
+
+@import './styles/hub-layout.css';
+@import './styles/hub-tree.css';
+@import './styles/hub-list.css';
+@import './styles/hub-runner.css';
+@import './styles/hub-history.css';
+@import './styles/hub-dialogs.css';
+@import './styles/hub-menus.css';

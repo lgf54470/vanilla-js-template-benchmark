@@ -1,0 +1,91 @@
+/* ---------- 列表头部（搜索 + 筛选） ---------- */
+.hub-list-toolbar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem 0.625rem 0.375rem;
+  border-bottom: 1px solid var(--border);
+}
+.hub-search {
+  display: flex;
+  align-items: center;
+}
+.hub-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+.hub-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  cursor: pointer;
+  outline: none;
+}
+.hub-filter-chip:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.hub-filter-chip.is-on {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--background);
+}
+.hub-filter-chip svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.hub-filter-chip {
+  position: relative;
+}
+.hub-filter-badge {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-full);
+  background: hsl(var(--color-destructive));
+  color: hsl(var(--color-destructive-foreground));
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--background);
+}
+.hub-dd-count {
+  margin-left: auto;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  line-height: 1.125rem;
+}
+.hub-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 3rem 1rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.hub-empty svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  opacity: 0.6;
+}
+

@@ -33,6 +33,8 @@
   --color-warning-foreground: 26 83% 14%;
   --color-info: 217 91% 60%;
   --color-info-foreground: 0 0% 98%;
+  --color-purple: 271 81% 56%;
+  --color-purple-foreground: 0 0% 98%;
   /* blue 铁轨（apps 模块「已连接」状态底/边框色，参考项目 blue-50/200/300 + blue-700/900/950） */
   --color-blue-50: 214 100% 97%;
   --color-blue-200: 214 95% 93%;
@@ -140,6 +142,8 @@
   --color-warning-foreground: 26 83% 14%;
   --color-info: 217 91% 60%;
   --color-info-foreground: 0 0% 98%;
+  --color-purple: 271 81% 56%;
+  --color-purple-foreground: 0 0% 98%;
   /* blue 铁轨（与浅色同名集合保持一致，供 apps 模块「已连接」状态在深色下使用） */
   --color-blue-50: 214 100% 97%;
   --color-blue-200: 214 95% 93%;
