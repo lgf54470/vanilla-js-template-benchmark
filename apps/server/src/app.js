@@ -27,9 +27,13 @@ import { createChatService } from './modules/chat/service.js';
 import { createChatRoutes } from './modules/chat/routes.js';
 import { createCrypto } from './core/crypto/index.js';
 import { createAuthRoutes } from './core/auth/routes.js';
-import { createAuthMiddleware } from './core/auth/middleware.js';
 import { signToken, verifyToken, parseSecret } from './core/auth/tokens.js';
-import { hashPassword, verifyPassword } from './core/auth/password.js';
+import { hashPassword, verifyPassword, constantTimeEqual } from './core/auth/password.js';
+import { buildStaticRoutes } from './core/api/route-registry.js';
+import { createHubAuthMiddleware } from './core/api/hub-auth.js';
+import { createHubRepository } from './modules/hub/repository.js';
+import { createHubService } from './modules/hub/service.js';
+import { createHubRoutes } from './modules/hub/routes.js';
 import { BruteForceGuard } from './core/auth/brute-force.js';
 import { TokenRevocation } from './core/auth/revocation.js';
 import {
@@ -42,8 +46,11 @@ import {
 } from './core/http/response.js';
 import { createErrorLocalizer } from './core/i18n/index.js';
 
-/** 登录/健康检查等公开路径（新增公开接口必须在此登记并说明原因）。 */
-const PUBLIC_PATHS = ['/api/auth/login', '/api/health', '/api/settings/public'];
+/**
+ * 先天公开路径的权威登记处是 core/api/route-registry.js（route.public === true，
+ * 登录 / 健康检查 / 公开设置）。Hub-aware 鉴权按该表放行，无需在此另设白名单；
+ * 新增公开接口要同时在该路由表登记并说明原因。
+ */
 
 /**
  * 请求来源 IP（docs/security/audit-2026-08-25.md S-02）。
@@ -154,17 +161,40 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
     revokeToken: (jti, expiresAt) => revocation.revoke(jti, expiresAt),
   });
 
-  const authMiddleware = createAuthMiddleware({
-    // 校验通过后还需检查 jti 是否已被撤销（登出即失效）
-    verifyToken: async (token) => {
-      const payload = await verifyToken(token, secret);
-      if (!payload) return null;
-      if (revocation.isRevoked(payload.jti, Date.now())) return null;
-      return payload;
-    },
+  // 会话令牌校验（JWT 签名/过期 + jti 撤销黑名单）。
+  // 同时供 authMiddleware（已弃用）与 hub service 的 session/bearer 鉴权复用。
+  const verifySessionToken = async (token) => {
+    const payload = await verifyToken(token, secret);
+    if (!payload) return null;
+    if (revocation.isRevoked(payload.jti, Date.now())) return null;
+    return payload;
+  };
+
+  // ---------- API Hub 装配 ----------
+  // 静态路由表 = 全局 API 路由表（发现 + 冲突检测 + Hub-aware 鉴权匹配）；
+  // sqlite 一致性由 hub.service 通过注入 repo 实现，不在此读写 DB。
+  const staticRoutes = buildStaticRoutes();
+  const hubRepository = createHubRepository(db);
+  const hubService = createHubService({
+    repo: hubRepository,
+    encrypt: (p) => crypto.encryptField(p),
+    decrypt: (p) => crypto.decryptField(p),
+    verifyPassword: async (pwd) => verifyPassword(pwd, await getPasswordHash()),
+    verifyToken: verifySessionToken,
+    constantTimeEqual,
+    clientIp: createClientIp(readEnvFn),
+    logger: log,
+    staticRoutes,
+  });
+  const hubRoutes = createHubRoutes({ service: hubService, logger: log });
+
+  // Hub-aware 全局鉴权（替换原先只有 session/白名单二元的 authMiddleware）。
+  // 各 /api/* 路由的公开开关与鉴权方式统一由 Hub 策略裁决（Plan A 忠实移植）。
+  const hubAuthMiddleware = createHubAuthMiddleware({
+    hub: hubService,
+    staticRoutes,
     localizeError: localizer.localizeError,
     resolveLocale: localizer.resolveLocale,
-    exemptPaths: PUBLIC_PATHS,
   });
 
   // ---------- 装配 ----------
@@ -175,12 +205,13 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
   app.use('*', accessLogMiddleware(log));
   app.onError(errorHandler({ logger: log, localizeError: localizer.localizeError, resolveLocale: localizer.resolveLocale }));
   app.notFound(notFoundHandler({ localizeError: localizer.localizeError, resolveLocale: localizer.resolveLocale }));
-  app.use('*', authMiddleware);
+  app.use('*', hubAuthMiddleware);
 
   app.get('/api/health', (c) => ok(c, { status: 'ok', time: Date.now() }));
 
   app.route('/api/auth', authRoutes);
   app.route('/api/settings', settingsRoutes);
+  app.route('/api/hub', hubRoutes);
   app.route('/api/notes', notesRoutes);
   app.route('/api/chat', chatRoutes);
 
