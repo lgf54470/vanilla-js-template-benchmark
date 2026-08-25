@@ -1,0 +1,20 @@
+{
+  "menu": {
+    "title": "應用"
+  },
+  "title": "應用整合",
+  "desc": "這是你的應用整合清單！",
+  "filterPlaceholder": "篩選應用...",
+  "empty": "未找到任何應用。",
+  "type": {
+    "all": "全部應用",
+    "connected": "已連線",
+    "notConnected": "未連線"
+  },
+  "sort": {
+    "asc": "升序",
+    "desc": "降序"
+  },
+  "connected": "已連線",
+  "connect": "連線"
+}

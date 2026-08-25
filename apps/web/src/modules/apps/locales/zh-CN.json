@@ -1,0 +1,20 @@
+{
+  "menu": {
+    "title": "应用"
+  },
+  "title": "应用集成",
+  "desc": "这是你的应用集成列表！",
+  "filterPlaceholder": "筛选应用...",
+  "empty": "未找到任何应用。",
+  "type": {
+    "all": "全部应用",
+    "connected": "已连接",
+    "notConnected": "未连接"
+  },
+  "sort": {
+    "asc": "升序",
+    "desc": "降序"
+  },
+  "connected": "已连接",
+  "connect": "连接"
+}

@@ -33,6 +33,13 @@
   --color-warning-foreground: 26 83% 14%;
   --color-info: 217 91% 60%;
   --color-info-foreground: 0 0% 98%;
+  /* blue 铁轨（apps 模块「已连接」状态底/边框色，参考项目 blue-50/200/300 + blue-700/900/950） */
+  --color-blue-50: 214 100% 97%;
+  --color-blue-200: 214 95% 93%;
+  --color-blue-300: 212 96% 78%;
+  --color-blue-700: 224 76% 48%;
+  --color-blue-900: 218 64% 33%;
+  --color-blue-950: 226 57% 21%;
   --color-border: 240 5.9% 90%;
   --color-input: 240 5.9% 90%;
   --color-ring: 240 5.9% 10%;
@@ -82,6 +89,7 @@
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-card-hover: 0 4px 16px 0 rgb(0 0 0 / 0.08); /* apps 卡片 hover（参考项目 0 4px 16px rgb(0 0 0 / 0.08)） */
 
   /* ---- 断点（媒体查询/容器查询使用；CSS 变量不能进 @media，故在此记录） ---- */
   --bp-sm: 480px;
@@ -132,6 +140,13 @@
   --color-warning-foreground: 26 83% 14%;
   --color-info: 217 91% 60%;
   --color-info-foreground: 0 0% 98%;
+  /* blue 铁轨（与浅色同名集合保持一致，供 apps 模块「已连接」状态在深色下使用） */
+  --color-blue-50: 214 100% 97%;
+  --color-blue-200: 214 95% 93%;
+  --color-blue-300: 212 96% 78%;
+  --color-blue-700: 224 76% 48%;
+  --color-blue-900: 218 64% 33%;
+  --color-blue-950: 226 57% 21%;
   --color-border: 240 3.7% 15.9%;
   --color-input: 240 3.7% 15.9%;
   --color-ring: 240 4.9% 83.9%;

@@ -1,0 +1,20 @@
+{
+  "menu": {
+    "title": "Apps"
+  },
+  "title": "App Integrations",
+  "desc": "Here's a list of your apps for the integration!",
+  "filterPlaceholder": "Filter apps...",
+  "empty": "No apps found.",
+  "type": {
+    "all": "All Apps",
+    "connected": "Connected",
+    "notConnected": "Not Connected"
+  },
+  "sort": {
+    "asc": "Ascending",
+    "desc": "Descending"
+  },
+  "connected": "Connected",
+  "connect": "Connect"
+}
