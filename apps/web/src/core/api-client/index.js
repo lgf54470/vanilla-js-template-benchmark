@@ -15,6 +15,20 @@
 const SESSION_KEY = 'auth.session';
 const UNTIL_BROWSER_CLOSE = 'until-browser-close';
 
+/** GET 响应缓存默认 TTL 与上限（stale-while-revalidate，见 request()）。 */
+const GET_CACHE_TTL_MS = 30_000;
+const GET_CACHE_MAX = 100;
+
+/**
+ * 写操作 → 受影响缓存前缀（集合级失效）。
+ * notes/chat 的写同时会使 dashboard 聚合失效；settings 写只影响自身前缀。
+ */
+const WRITE_INVALIDATIONS = [
+  { match: '/api/notes', invalidates: ['/api/notes', '/api/dashboard'] },
+  { match: '/api/chat', invalidates: ['/api/chat', '/api/dashboard'] },
+  { match: '/api/settings', invalidates: ['/api/settings'] },
+];
+
 export class ApiError extends Error {
   constructor(code, message, traceId, status) {
     super(message);
@@ -25,11 +39,53 @@ export class ApiError extends Error {
   }
 }
 
-export function createApiClient({ baseUrl = '', storage, eventBus, logger, fetchImpl = fetch } = {}) {
+export function createApiClient({ baseUrl = '', storage, eventBus, logger, fetchImpl = fetch, getCacheTtlMs = GET_CACHE_TTL_MS, getCacheMax = GET_CACHE_MAX, now = Date.now } = {}) {
   const local = storage ?? window.localStorage;
   const session = storage ?? window.sessionStorage;
   const bus = eventBus ?? { emit: () => {} };
   let sessionExpiredEmitted = false;
+
+  // ---------- GET 响应缓存（stale-while-revalidate） ----------
+  /** @type {Map<string, { value: unknown; expiresAt: number }>} */
+  const getCache = new Map();
+  /** @type {Map<string, Promise<unknown>>} 未命中并发请求去重 */
+  const inflight = new Map();
+
+  function cacheKey(path) {
+    return `${baseUrl}${path}`;
+  }
+
+  /** 取缓存：{ hit, fresh, value }。fresh=false 表示已过期（stale）。 */
+  function cacheGet(key) {
+    const entry = getCache.get(key);
+    if (!entry) return { hit: false };
+    return entry.expiresAt > now()
+      ? { hit: true, fresh: true, value: entry.value }
+      : { hit: true, fresh: false, value: entry.value };
+  }
+
+  function cacheSet(key, value) {
+    if (getCache.size >= getCacheMax && !getCache.has(key)) {
+      getCache.delete(getCache.keys().next().value);
+    }
+    getCache.set(key, { value, expiresAt: now() + getCacheTtlMs });
+  }
+
+  /** 按前缀失效（写操作后调用）。 */
+  function invalidatePrefix(prefix) {
+    const keyPrefix = cacheKey(prefix);
+    for (const key of getCache.keys()) {
+      if (key.startsWith(keyPrefix)) getCache.delete(key);
+    }
+  }
+
+  function invalidateFor(path) {
+    for (const rule of WRITE_INVALIDATIONS) {
+      if (path.startsWith(rule.match)) {
+        for (const p of rule.invalidates) invalidatePrefix(p);
+      }
+    }
+  }
 
   function readSession() {
     try {
@@ -55,9 +111,9 @@ export function createApiClient({ baseUrl = '', storage, eventBus, logger, fetch
     session.removeItem(SESSION_KEY);
   }
 
-  async function request(path, { method = 'GET', body, retries = 0, headers = {} } = {}) {
+  /** 实际发请求（无缓存逻辑）：网络重试 + 错误归一化 + 401 广播。 */
+  async function doFetch(path, { method, body, retries, headers, traceId }) {
     const record = readSession();
-    const traceId = crypto.randomUUID();
     const requestHeaders = {
       'content-type': 'application/json',
       'x-trace-id': traceId,
@@ -77,7 +133,7 @@ export function createApiClient({ baseUrl = '', storage, eventBus, logger, fetch
       // 网络层失败：幂等方法（GET）自动重试，最多 retries 次
       if (retries > 0 && method === 'GET') {
         await new Promise((r) => setTimeout(r, 200));
-        return request(path, { method, body, retries: retries - 1, headers });
+        return doFetch(path, { method, body, retries: retries - 1, headers, traceId });
       }
       throw new ApiError('NETWORK_ERROR', '网络连接失败', traceId, 0);
     }
@@ -99,6 +155,49 @@ export function createApiClient({ baseUrl = '', storage, eventBus, logger, fetch
     }
     sessionExpiredEmitted = false;
     return json?.data;
+  }
+
+  /** 后台静默刷新 stale 缓存（失败保留旧值，下次再试）。 */
+  async function revalidate(key, path, opts) {
+    try {
+      const data = await doFetch(path, opts);
+      cacheSet(key, data);
+    } catch (err) {
+      logger?.debug?.('stale cache revalidate failed', { path });
+    }
+  }
+
+  /**
+   * 统一请求入口：
+   * - GET 走 stale-while-revalidate 缓存（新鲜命中直接返回；过期返回旧值并后台刷新；
+   *   未命中合并并发重复请求），可用 { cache: false } 绕过；
+   * - POST/PUT/DELETE 使相关集合缓存失效（含 dashboard 聚合）。
+   */
+  async function request(path, { method = 'GET', body, retries = 0, headers = {}, cache = true } = {}) {
+    const isGet = method === 'GET';
+    if (!isGet) invalidateFor(path);
+
+    if (isGet && cache) {
+      const key = cacheKey(path);
+      const hit = cacheGet(key);
+      if (hit.hit && hit.fresh) return hit.value;
+      if (hit.hit) {
+        void revalidate(key, path, { method, body, retries, headers, traceId: crypto.randomUUID() });
+        return hit.value;
+      }
+      const pending = inflight.get(key);
+      if (pending) return pending;
+      const p = doFetch(path, { method, body, retries, headers, traceId: crypto.randomUUID() })
+        .then((data) => {
+          cacheSet(key, data);
+          return data;
+        })
+        .finally(() => inflight.delete(key));
+      inflight.set(key, p);
+      return p;
+    }
+
+    return doFetch(path, { method, body, retries, headers, traceId: crypto.randomUUID() });
   }
 
   function emitSessionExpired() {

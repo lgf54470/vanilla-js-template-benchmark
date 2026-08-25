@@ -26,7 +26,7 @@ function jsonResponse(body, status = 200) {
 }
 
 /** 造一个带桩 fetch 的 client。 */
-function makeClient({ fetchImpl, events = [] } = {}) {
+function makeClient({ fetchImpl, events = [], ...rest } = {}) {
   const local = memoryStorage();
   const session = memoryStorage();
   const client = createApiClient({
@@ -34,6 +34,7 @@ function makeClient({ fetchImpl, events = [] } = {}) {
     fetchImpl,
     eventBus: { emit: (name, payload) => events.push({ name, payload }) },
     logger: { info: () => {}, warn: () => {}, debug: () => {} },
+    ...rest,
   });
   return { client, local, session, events };
 }
@@ -163,6 +164,106 @@ test('getSession 过期时返回 null 并清除', async () => {
   local.setItem('auth.session', JSON.stringify({ token: 'old', expiresAt: Date.now() - 1000 }));
   assert.equal(client.getSession(), null);
   assert.equal(local.getItem('auth.session'), null);
+});
+
+test('GET 新鲜缓存命中不重复请求', async () => {
+  let calls = 0;
+  const { client } = makeClient({
+    fetchImpl: async () => {
+      calls += 1;
+      return jsonResponse({ ok: true, data: { items: [1] } });
+    },
+  });
+  const a = await client.get('/api/notes');
+  const b = await client.get('/api/notes');
+  assert.equal(calls, 1);
+  assert.deepEqual(a, { items: [1] });
+  assert.deepEqual(b, a);
+});
+
+test('GET stale 缓存先返回旧值并后台刷新', async () => {
+  let calls = 0;
+  let fakeNow = 0;
+  const { client } = makeClient({
+    getCacheTtlMs: 100,
+    now: () => fakeNow,
+    fetchImpl: async () => {
+      calls += 1;
+      return jsonResponse({ ok: true, data: { n: calls } });
+    },
+  });
+  await client.get('/api/notes'); // miss → fetch(1)，缓存过期点 t=100
+  fakeNow = 150; // 缓存已过期
+  const second = await client.get('/api/notes'); // stale：立即返回旧值 + 后台刷新 fetch(2)
+  assert.equal(second.n, 1);
+  await new Promise((r) => setTimeout(r, 10)); // 等后台刷新写入缓存（过期点 150+100=250）
+  fakeNow = 160;
+  const third = await client.get('/api/notes'); // 新缓存仍新鲜 → 不再请求
+  assert.equal(calls, 2);
+  assert.equal(third.n, 2);
+});
+
+test('POST 使集合缓存失效', async () => {
+  let calls = 0;
+  const { client } = makeClient({
+    fetchImpl: async () => {
+      calls += 1;
+      return jsonResponse({ ok: true, data: { n: calls } });
+    },
+  });
+  await client.get('/api/notes');
+  await client.post('/api/notes', { title: 'x' });
+  await client.get('/api/notes');
+  assert.equal(calls, 3);
+});
+
+test('notes 写操作同时失效 dashboard 聚合缓存', async () => {
+  let calls = 0;
+  const { client } = makeClient({
+    fetchImpl: async () => {
+      calls += 1;
+      return jsonResponse({ ok: true, data: { n: calls } });
+    },
+  });
+  await client.get('/api/dashboard/overview');
+  await client.post('/api/notes', { title: 'x' });
+  await client.get('/api/dashboard/overview');
+  assert.equal(calls, 3);
+});
+
+test('cache:false 绕过缓存', async () => {
+  let calls = 0;
+  const { client } = makeClient({
+    fetchImpl: async () => {
+      calls += 1;
+      return jsonResponse({ ok: true, data: { n: calls } });
+    },
+  });
+  await client.get('/api/notes', { cache: false });
+  await client.get('/api/notes', { cache: false });
+  assert.equal(calls, 2);
+});
+
+test('并发 GET 合并去重', async () => {
+  let calls = 0;
+  let resolveFetch;
+  const gate = new Promise((r) => {
+    resolveFetch = r;
+  });
+  const { client } = makeClient({
+    fetchImpl: async () => {
+      calls += 1;
+      await gate;
+      return jsonResponse({ ok: true, data: { ok: true } });
+    },
+  });
+  const p1 = client.get('/api/notes');
+  const p2 = client.get('/api/notes');
+  resolveFetch();
+  const [a, b] = await Promise.all([p1, p2]);
+  assert.equal(calls, 1);
+  assert.equal(a.ok, true);
+  assert.equal(b.ok, true);
 });
 
 test('post/put/del 使用对应方法', async () => {
