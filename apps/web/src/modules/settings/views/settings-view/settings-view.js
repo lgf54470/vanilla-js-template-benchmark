@@ -17,15 +17,17 @@ import { pageAccount, calendarNav } from './page-account.js';
 import { pageAppearance } from './page-appearance.js';
 import { pageNotifications } from './page-notifications.js';
 import { pageDisplay } from './page-display.js';
+import { pageLlm, installLlmView } from './page-llm.js';
 import { installAvatarPicker } from './avatar-picker.js';
 
-/** 页内子导航（与主侧边栏二级菜单一致，不含暂未移植的大模型）。 */
+/** 页内子导航（与主侧边栏二级菜单一致）。 */
 const NAV = [
   { id: 'profile', route: '/settings', icon: 'user-cog', titleKey: 'settings.profile.title' },
   { id: 'account', route: '/settings/account', icon: 'wrench', titleKey: 'settings.account.title' },
   { id: 'appearance', route: '/settings/appearance', icon: 'palette', titleKey: 'settings.appearance.title' },
   { id: 'notifications', route: '/settings/notifications', icon: 'bell', titleKey: 'settings.notifications.title' },
   { id: 'display', route: '/settings/display', icon: 'monitor', titleKey: 'settings.display.title' },
+  { id: 'llm', route: '/settings/llm', icon: 'sparkles', titleKey: 'settings.llm.title' },
 ];
 
 const PAGES = {
@@ -34,6 +36,7 @@ const PAGES = {
   appearance: pageAppearance,
   notifications: pageNotifications,
   display: pageDisplay,
+  llm: pageLlm,
 };
 
 class SettingsView extends BaseComponent {
@@ -45,7 +48,11 @@ class SettingsView extends BaseComponent {
   connectedCallback() {
     // app:settingschanged：外观/主题/侧边栏/通知等控件写入后重渲染当前子页
     // （input 逐键走 noRerender，不触发，避免抢焦点）
-    this.on(document, 'app:settingschanged', () => this.render());
+    // 大模型页自带独立异步状态与事件委托，不随 settings 变更整页重渲染（避免丢编辑）。
+    this.on(document, 'app:settingschanged', () => {
+      if (this.childId === 'llm') return;
+      this.render();
+    });
 
     // change：选择/复选/单选/失焦（写入后可重渲染同步 UI）
     // input：逐键输入（noRerender，不重渲染避免抢焦点）
@@ -97,7 +104,12 @@ class SettingsView extends BaseComponent {
     const t = this.t;
     const settings = this.settings;
     const pageId = this.childId ?? 'profile';
-    const ctx = { t, settings, moduleRegistry: this.ctx?.moduleRegistry ?? [] };
+    const ctx = {
+      t,
+      settings,
+      moduleRegistry: this.ctx?.moduleRegistry ?? [],
+      apiClient: this.ctx?.apiClient,
+    };
 
     const renderer = PAGES[pageId] ?? null;
     const bodyHtml = renderer ? renderer(ctx) : notFound(t);
@@ -126,6 +138,15 @@ class SettingsView extends BaseComponent {
       '</div>' +
       '</div>' +
       '</div>';
+
+    // 大模型页：安装事件委托 + 触发数据加载（进入该子页时）
+    if (pageId === 'llm') {
+      const llmCtx = Object.assign({}, ctx, {
+        apiClient: this.ctx?.apiClient,
+        t: this.t,
+      });
+      installLlmView(this, llmCtx);
+    }
   }
 }
 

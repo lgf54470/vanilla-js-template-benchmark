@@ -1,0 +1,298 @@
+/* settings 大模型子页（移植自 html-template settings/module.css 的 .sp-llm* 段）。 */
+
+.sp-llm {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.sp-llm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.sp-llm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.625rem 0.75rem;
+  background: var(--card);
+}
+.sp-llm-row-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.sp-llm-row-main .sp-label,
+.sp-llm-row-main .sp-field-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-llm-row-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+}
+.sp-llm-btn {
+  display: inline-flex;
+  height: 1.875rem;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--background);
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  color: var(--foreground);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sp-llm-btn:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.sp-llm-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.sp-llm-btn.is-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.sp-llm-btn.is-primary:hover {
+  background: color-mix(in oklab, var(--primary) 88%, var(--background));
+  color: var(--primary-foreground);
+}
+.sp-llm-btn.is-danger {
+  color: var(--destructive);
+}
+.sp-llm-btn.is-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.sp-llm-btn.is-danger.is-ghost:hover {
+  background: color-mix(in oklab, var(--destructive) 12%, var(--background));
+}
+.sp-llm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  background: var(--muted);
+}
+.sp-llm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+.sp-llm-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.sp-llm-field-desc {
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+.sp-llm-proto-row {
+  display: flex;
+  gap: 0.375rem;
+}
+.sp-llm-proto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+  height: 2.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+}
+.sp-llm-proto .sp-llm-proto-val {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-llm-proto .sp-llm-proto-check {
+  display: inline-flex;
+  color: var(--primary);
+}
+.sp-llm-proto:hover {
+  border-color: var(--ring);
+}
+.sp-llm-proto:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 40%, transparent);
+}
+.sp-llm-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sp-llm-hdrs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.sp-llm-hdr-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.sp-llm-hdr-row .sp-input:first-child {
+  flex: 0 0 40%;
+}
+.sp-llm-hdr-row .sp-input {
+  flex: 1;
+  min-width: 0;
+}
+.sp-llm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 1.125rem;
+}
+@media (max-width: 640px) {
+  .sp-llm-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* 跨两列的字段（默认系统提示词） */
+.sp-llm-grid-full {
+  grid-column: 1 / -1;
+}
+/* 系统提示词下的提示词选择器：与 textarea 对齐，让两控件衔接紧密 */
+.sp-llm-promptpick {
+  margin-bottom: 0.375rem;
+}
+.sp-llm-comborow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sp-llm-comborow > .relative {
+  flex: 1;
+  min-width: 0;
+}
+.sp-llm-combo {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 2.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  overflow: hidden;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.sp-llm-combo:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 40%, transparent);
+}
+.sp-llm-combo-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+}
+.sp-llm-combo-input::placeholder {
+  color: var(--muted-foreground);
+}
+.sp-llm-combo-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.sp-llm-combo-btn:hover {
+  color: var(--foreground);
+}
+.sp-llm-dd-empty {
+  padding: 0.375rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.sp-llm-savebar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.sp-llm .sp-section-inner {
+  max-width: 48rem;
+}
+.sp-llm-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.6;
+}
+.sp-llm-intro p {
+  margin: 0;
+}
+.sp-llm-tip {
+  color: var(--destructive);
+  font-size: 0.75rem;
+}
+.sp-llm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.625rem;
+}
+.sp-llm-head h4 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.sp-llm-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}

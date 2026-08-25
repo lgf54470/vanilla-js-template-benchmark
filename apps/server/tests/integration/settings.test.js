@@ -93,6 +93,23 @@ test('batch PUT writes multiple keys and GET returns them', async () => {
   assert.equal(row[0].is_encrypted, 1);
 });
 
+test('llm:searchKeys 写入即加密，且合并进 chat secrets.searchKeys', async () => {
+  const put = await authed(app, '/api/settings', {
+    token,
+    method: 'PUT',
+    body: { settings: { 'llm:searchKeys': JSON.stringify({ tavily: 'tv-global-key' }) } },
+  });
+  assert.equal(put.status, 200);
+  // 敏感 key 落库为密文
+  const row = await db.query('SELECT value, is_encrypted FROM app_settings WHERE key = ?', ['llm:searchKeys']);
+  assert.equal(row[0].is_encrypted, 1);
+  assert.ok(!row[0].value.includes('tv-global-key'));
+  // chat state 读回时把全局联网搜索 Key 合并进 secrets.searchKeys（供 stream 联网搜索使用）
+  const state = await authed(app, '/api/chat/state', { token });
+  assert.equal(state.status, 200);
+  assert.equal(state.json.data.secrets.searchKeys.tavily, 'tv-global-key');
+});
+
 test('batch PUT rejects non-object settings body with 400', async () => {
   for (const bad of [{ settings: 'x' }, { settings: ['a'] }, {}]) {
     const res = await authed(app, '/api/settings', { token, method: 'PUT', body: bad });

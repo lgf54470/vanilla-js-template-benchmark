@@ -22,5 +22,27 @@ export function createSettingsApi(apiClient) {
     getPublicSettings() {
       return apiClient.get('/api/settings/public');
     },
+
+    /* ---------- 大模型子页：chat 模块协作端点（复用 /api/chat/* 数据面） ---------- */
+
+    /** 内置供应商目录（/api/chat/providers）。 */
+    getProviders() {
+      return apiClient.get('/api/chat/providers');
+    },
+
+    /** 拉取某供应商的模型列表（/api/chat/models）。 */
+    fetchModels(providerId, apiKey) {
+      return apiClient.post('/api/chat/models', { providerId, apiKey });
+    },
+
+    /** 查询某供应商余额（/api/chat/balance）。 */
+    checkBalance(providerId, apiKey) {
+      return apiClient.post('/api/chat/balance', { providerId, apiKey });
+    },
+
+    /** 拉取 MCP 服务器工具列表（/api/chat/mcp/tools）。 */
+    fetchMcpTools(payload) {
+      return apiClient.post('/api/chat/mcp/tools', payload);
+    },
   };
 }

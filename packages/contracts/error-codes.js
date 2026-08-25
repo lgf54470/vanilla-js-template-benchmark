@@ -50,6 +50,10 @@ export const ENCRYPTED_SETTING_KEYS = Object.freeze([
   'accounts:webdav',
   'accounts:llm:openai',
   'accounts:llm:anthropic',
+  // 大模型全局 API Key 聚合键（聊天/设置页共享；键名含 apikey → 敏感，按 AGENTS.md § 8 加密）
+  'llm:apikeys',
+  // 联网搜索全局 API Key 聚合键（设置页「联网搜索」写入，聊天 web search 消费；与 llm:apikeys 同级敏感）
+  'llm:searchKeys',
 ]);
 
 /**
