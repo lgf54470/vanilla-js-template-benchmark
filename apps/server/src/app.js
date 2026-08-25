@@ -36,7 +36,14 @@ import { createAuthMiddleware } from './core/auth/middleware.js';
 import { signToken, verifyToken, parseSecret } from './core/auth/tokens.js';
 import { hashPassword, verifyPassword } from './core/auth/password.js';
 import { BruteForceGuard } from './core/auth/brute-force.js';
-import { requestIdMiddleware, accessLogMiddleware, errorHandler, notFoundHandler, ok } from './core/http/response.js';
+import {
+  requestIdMiddleware,
+  securityHeadersMiddleware,
+  accessLogMiddleware,
+  errorHandler,
+  notFoundHandler,
+  ok,
+} from './core/http/response.js';
 import { createErrorLocalizer } from './core/i18n/index.js';
 
 /** 登录/健康检查等公开路径（新增公开接口必须在此登记并说明原因）。 */
@@ -138,6 +145,7 @@ export function createApp({ db, env = {}, logger, cache, tokenSecret } = {}) {
   const app = new Hono();
 
   app.use('*', requestIdMiddleware);
+  app.use('*', securityHeadersMiddleware);
   app.use('*', accessLogMiddleware(log));
   app.onError(errorHandler({ logger: log, localizeError: localizer.localizeError, resolveLocale: localizer.resolveLocale }));
   app.notFound(notFoundHandler({ localizeError: localizer.localizeError, resolveLocale: localizer.resolveLocale }));

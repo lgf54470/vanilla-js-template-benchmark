@@ -18,6 +18,21 @@ export function fail(c, status, code, message, traceId) {
 }
 
 /**
+ * 安全响应头中间件（docs/security/audit-2026-08-25.md S-03）。
+ * 为所有 API 响应补充基础安全头；文档型响应（HTML）的严格 CSP 由静态服务器下发
+ * （scripts/static-server.mjs 的 STRICT_CSP），两者互补。
+ */
+export function securityHeadersMiddleware(c, next) {
+  return next().then(() => {
+    c.header('x-content-type-options', 'nosniff');
+    c.header('x-frame-options', 'DENY');
+    c.header('referrer-policy', 'no-referrer');
+    // XSS Auditor 已废弃且本身存在被绕过的历史问题，现代建议显式关闭（0）
+    c.header('x-xss-protection', '0');
+  });
+}
+
+/**
  * requestId 中间件：生成/透传 X-Trace-Id，写入上下文并回传响应头。
  */
 export function requestIdMiddleware(c, next) {

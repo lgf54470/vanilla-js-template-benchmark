@@ -114,6 +114,17 @@ test('response carries x-trace-id header', async () => {
   assert.ok(res.headers.get('x-trace-id'));
 });
 
+test('API responses carry security headers', async () => {
+  const res = await app.request('/api/health');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(res.headers.get('x-xss-protection'), '0');
+  // 未登录的 401 同样带安全头
+  const unauthorized = await app.request('/api/notes');
+  assert.equal(unauthorized.headers.get('x-content-type-options'), 'nosniff');
+});
+
 test('error messages are localized by x-locale header', async () => {
   const res = await app.request('/api/notes', { headers: { 'x-locale': 'en' } });
   const json = await res.json();

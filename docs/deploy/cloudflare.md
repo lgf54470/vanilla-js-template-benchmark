@@ -44,3 +44,19 @@ wrangler d1 execute vanilla-js-template --file db/migrations/0001_init.sql
 
 模板本身是 API；前端 `dist/web` 可部署到 Cloudflare Pages（`build_output_directory = "dist/web"`），
 再通过路由把 `/api/*` 代理到 Worker。同源部署下无 CORS 问题。
+
+**安全头（必须）**：会话令牌存于 `localStorage`，严格 CSP 是防止 XSS 窃取令牌的关键纵深防御。
+在 Pages 项目根（`dist/web`）放一个 `_headers` 文件：
+
+```
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+```
+
+API 响应（`/api/*`）已内置安全头（`securityHeadersMiddleware`），无需在 Worker 侧重复配置。
+构建脚本不会生成该文件，请手动维护（或让 CI 写入）。
