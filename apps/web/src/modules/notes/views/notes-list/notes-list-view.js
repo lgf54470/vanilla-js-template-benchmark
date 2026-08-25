@@ -16,7 +16,13 @@ class NotesListView extends BaseComponent {
     super.connectedCallback();
     this.activeTagId = null;
     this.loadingMore = false;
-    this.bindSlice(this.store, this.slice);
+    this.bindSlice(this.store, this.slice, (s) => ({
+      items: s.items,
+      loading: s.loading,
+      error: s.error,
+      nextCursor: s.nextCursor,
+      tags: s.tags,
+    }));
     this.loadTags();
     this.loadNotes();
   }

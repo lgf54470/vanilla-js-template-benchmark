@@ -24,7 +24,11 @@ const THEMES = [
 class SettingsView extends BaseComponent {
   connectedCallback() {
     super.connectedCallback();
-    this.bindSlice(this.store, this.slice);
+    this.bindSlice(this.store, this.slice, (s) => ({
+      all: s.all,
+      loading: s.loading,
+      error: s.error,
+    }));
     this.load();
   }
 

@@ -68,10 +68,10 @@ export function createChatService({ repository, logger }) {
       };
     },
 
+    /** 删除会话；不存在抛 404（用 DELETE 影响行数判断，免先读后写）。 */
     async deleteConversation(id, { traceId } = {}) {
-      const conv = await repository.getConversation(id);
-      if (!conv) throw new AppError('CHAT_CONVERSATION_NOT_FOUND', { status: 404 });
-      await repository.deleteConversation(id);
+      const deleted = await repository.deleteConversation(id);
+      if (!deleted) throw new AppError('CHAT_CONVERSATION_NOT_FOUND', { status: 404 });
       logger.info('conversation deleted', { conversationId: id, traceId });
       return { id };
     },

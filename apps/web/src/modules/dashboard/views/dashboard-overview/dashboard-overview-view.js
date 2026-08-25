@@ -10,7 +10,11 @@ import { icon } from '../../../../shared/icons/index.js';
 class DashboardOverviewView extends BaseComponent {
   connectedCallback() {
     super.connectedCallback();
-    this.bindSlice(this.store, this.slice);
+    this.bindSlice(this.store, this.slice, (s) => ({
+      overview: s.overview,
+      loading: s.loading,
+      error: s.error,
+    }));
     this.load();
   }
 

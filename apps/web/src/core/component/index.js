@@ -50,11 +50,24 @@ export class BaseComponent extends HTMLElement {
 
   /**
    * 订阅 store 切片：切片变化即重渲染（卸载时自动取消订阅）。
+   * 可选 selector 只订阅相关字段——selector 返回的对象各字段用 Object.is 浅比较，
+   * 全部相等则跳过渲染，避免无关字段变更触发整树 replaceChildren（AGENTS.md § 3 渲染性能）。
+   * @param {object} store
+   * @param {string} name
+   * @param {(state: object) => object} [selector]
    * @returns {object} 当前切片代理
    */
-  bindSlice(store, name) {
+  bindSlice(store, name, selector) {
     if (!store) throw new Error('bindSlice: store is required');
-    this._disposers.push(store.subscribe(name, () => this.render()));
+    let last = null;
+    const handler = () => {
+      const state = store.getSlice(name);
+      const snapshot = selector ? selector(state) : state;
+      if (last && snapshotsEqual(last, snapshot)) return;
+      last = snapshot;
+      this.render();
+    };
+    this._disposers.push(store.subscribe(name, handler));
     return store.getSlice(name);
   }
 
@@ -62,6 +75,16 @@ export class BaseComponent extends HTMLElement {
   emit(name, detail) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
+}
+
+/** 浅比较两个选择器快照（字段数一致且逐字段 Object.is 相等）。 */
+function snapshotsEqual(a, b) {
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  for (const k of ka) {
+    if (!Object.is(a[k], b[k])) return false;
+  }
+  return true;
 }
 
 const DEFINED = new Set();

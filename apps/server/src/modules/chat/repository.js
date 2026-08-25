@@ -93,9 +93,11 @@ export function createChatRepository(db) {
       await db.run('UPDATE chat_conversations SET updated_at = ? WHERE id = ?', [updatedAt, id]);
     },
 
+    /** 返回是否删除了行（供 service 判断 404，免先读后写）。 */
     async deleteConversation(id) {
       // 消息经 ON DELETE CASCADE 清除
-      await db.run('DELETE FROM chat_conversations WHERE id = ?', [id]);
+      const result = await db.run('DELETE FROM chat_conversations WHERE id = ?', [id]);
+      return result.changes > 0;
     },
 
     /** 某会话全部消息（时间升序）。 */

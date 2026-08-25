@@ -15,7 +15,13 @@ import { toast } from '../../../../shared/components/composed/toast.js';
 class ChatConversationView extends BaseComponent {
   connectedCallback() {
     super.connectedCallback();
-    this.bindSlice(this.store, this.slice);
+    this.bindSlice(this.store, this.slice, (s) => ({
+      conversations: s.conversations,
+      activeConversation: s.activeConversation,
+      loading: s.loading,
+      sending: s.sending,
+      error: s.error,
+    }));
     this.loadingMore = false;
     this.loadConversations();
   }
@@ -49,7 +55,6 @@ class ChatConversationView extends BaseComponent {
       this.store.setSlice(this.slice, { loading: true, error: null });
       const conversation = await this.api.getConversation(id);
       this.store.setSlice(this.slice, { activeConversation: conversation, loading: false });
-      this.render();
       this.scrollToBottom();
     } catch (err) {
       this.store.setSlice(this.slice, { loading: false, error: err.message });
@@ -86,30 +91,34 @@ class ChatConversationView extends BaseComponent {
     try {
       const { userMessage, assistantMessage } = await this.api.sendMessage(activeConversation.id, content);
       // 直接以返回的两条消息更新本地会话（避免再发一次 getConversation 往返）
-      const { activeConversation: current } = this.store.getSlice(this.slice);
+      const { activeConversation: current, conversations } = this.store.getSlice(this.slice);
+      const updatedConversation = current
+        ? { ...current, messages: [...current.messages, userMessage, assistantMessage], updatedAt: Date.now() }
+        : null;
+      // 本地更新左侧列表预览并置顶（不再整表重拉）
+      const item = conversations.find((c) => c.id === activeConversation.id);
+      const updatedItem = item
+        ? {
+            ...item,
+            messageCount: (item.messageCount ?? 0) + 2,
+            lastMessage: assistantMessage.content,
+            lastRole: 'assistant',
+            updatedAt: Date.now(),
+          }
+        : null;
       this.store.setSlice(this.slice, {
-        activeConversation: current
-          ? { ...current, messages: [...current.messages, userMessage, assistantMessage], updatedAt: Date.now() }
-          : null,
+        activeConversation: updatedConversation,
         sending: false,
+        conversations: updatedItem
+          ? [updatedItem, ...conversations.filter((c) => c.id !== activeConversation.id)]
+          : conversations,
       });
       this.messageInput.value = '';
-      this.render();
       this.scrollToBottom();
-      this.refreshConversationList();
     } catch (err) {
       this.store.setSlice(this.slice, { sending: false });
       this.logger.error('chat message send failed', err, { conversationId: activeConversation.id });
       toast.show({ title: this.t('chat.sendFailed'), variant: 'error' });
-    }
-  }
-
-  async refreshConversationList() {
-    try {
-      const { items, nextCursor } = await this.api.listConversations();
-      this.store.setSlice(this.slice, { conversations: items, nextCursor });
-    } catch (err) {
-      this.logger.warn('chat conversations refresh failed', { message: err.message });
     }
   }
 
