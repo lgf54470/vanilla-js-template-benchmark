@@ -65,7 +65,7 @@ class ChatConversationView extends BaseComponent {
   async createConversation() {
     const title = this.titleInput?.value?.trim();
     if (!title) {
-      toast.show({ title: this.t('chat.createTitleRequired'), variant: 'warning' });
+      toast.show({ title: this.t('chat.list.createTitleRequired'), variant: 'warning' });
       return;
     }
     try {
@@ -84,7 +84,7 @@ class ChatConversationView extends BaseComponent {
     if (!activeConversation || sending) return;
     const content = this.messageInput?.value?.trim();
     if (!content) {
-      toast.show({ title: this.t('chat.messageRequired'), variant: 'warning' });
+      toast.show({ title: this.t('chat.thread.messageRequired'), variant: 'warning' });
       return;
     }
     this.store.setSlice(this.slice, { sending: true });
