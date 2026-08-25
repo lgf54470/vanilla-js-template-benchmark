@@ -16,7 +16,7 @@
 | `PORT` | 否 | 监听端口（默认 3000） |
 | `LOG_LEVEL` | 否 | `trace`..`fatal`（默认 `info`） |
 
-\* 首次启动若为空，种子会生成开发默认密码 `admin` 并写入 `.env`（仅限开发，见 `scripts/seed.mjs`）。
+\* 未配置时仅限开发环境使用内存默认密码 `admin123`（由 `app.js` 生成并 `warn`，**不写入 `.env`，不入库**）；生产环境必须配置 `AUTH_PASSWORD_HASH`（用 `just auth-set-password` 生成）。
 
 ## 步骤（Docker）
 

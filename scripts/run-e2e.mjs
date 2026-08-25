@@ -3,7 +3,7 @@
  * scripts/run-e2e.mjs —— E2E 运行器（ARCHITECTURE.md § 7）。
  *
  * 流程：
- *   1. 以临时 SQLite + 临时端口启动 dev 服务器（种子密码 admin）；
+ *   1. 以临时 SQLite + 临时端口启动 dev 服务器（AUTH_PASSWORD_HASH 为空 → 内存默认密码 admin123）；
  *   2. 启动本机 Chrome（CDP 驱动，找不到 Chrome 则跳过并提示）；
  *   3. 依次运行 apps/web/tests/e2e/*.test.js 中的场景（每个文件导出 async run({ client, baseUrl })）；
  *   4. 汇总结果，失败退出码 1。
@@ -40,7 +40,7 @@ const child = spawn(process.execPath, ['scripts/dev.mjs'], {
     SQLITE_PATH: tmpDb,
     DATABASE_DRIVER: 'sqlite', // E2E 固定本地 SQLite，避免命中远端 Turso
     NODE_ENV: 'test',
-    // 种子逻辑：AUTH_PASSWORD_HASH 为空 → 生成开发默认密码 admin
+    // 默认密码逻辑：AUTH_PASSWORD_HASH 为空 → app.js 内存生成开发默认密码 admin123
     AUTH_PASSWORD_HASH: '',
     LOG_LEVEL: 'error',
   },

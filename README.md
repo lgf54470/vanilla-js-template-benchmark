@@ -108,7 +108,7 @@ git clone <your-fork-url> my-app && cd my-app
 # 2. 安装（仅开发依赖：hono 运行时依赖已在 package.json）
 npm install
 
-# 3. 复制环境变量（按需修改；开发默认密码 admin）
+# 3. 复制环境变量（按需修改；开发默认密码 admin123）
 cp .env.example .env
 
 # 4. 启动开发环境（单进程：API + 静态资源同源，启动时自动迁移 + 幂等种子）
@@ -116,8 +116,8 @@ just dev
 ```
 
 首次启动后访问 `http://localhost:3199`（或 `.env` 中 `PORT`），会进入登录页。
-开发默认密码为 `admin`（`AUTH_PASSWORD_HASH` 为空时由种子自动生成）；
-生产环境用 `just auth-set-password` 生成自己的密码哈希。
+开发默认密码为 `admin123`（`AUTH_PASSWORD_HASH` 为空时由服务端在内存生成并 `warn`，
+仅限开发环境；生产环境务必用 `just auth-set-password` 生成自己的密码哈希并配置 `AUTH_PASSWORD_HASH`）。
 
 ## 环境变量
 
