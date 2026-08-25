@@ -83,6 +83,22 @@ export function parseCallFrame(stack, selfFile = 'logger') {
   return { file: '?', fn: '?', line: '?', col: '?' };
 }
 
+// 调用栈解析缓存：同一调用点的栈字符串恒定，按栈字符串缓存解析结果，
+// 避免每条日志都 new Error() 后做正则解析（访问日志/业务日志每请求多次命中）。
+const FRAME_CACHE = new Map();
+const FRAME_CACHE_MAX = 512;
+
+function frameFor(stack) {
+  if (!stack) return { file: '?', fn: '?', line: '?', col: '?' };
+  let frame = FRAME_CACHE.get(stack);
+  if (!frame) {
+    frame = parseCallFrame(stack, 'logger');
+    if (FRAME_CACHE.size >= FRAME_CACHE_MAX) FRAME_CACHE.delete(FRAME_CACHE.keys().next().value);
+    FRAME_CACHE.set(stack, frame);
+  }
+  return frame;
+}
+
 /** 附加字段序列化：primitive 直接输出，对象 JSON 压缩，含敏感 key 时先脱敏。 */
 export function formatFields(fields) {
   if (!fields || typeof fields !== 'object') return '';
@@ -140,7 +156,7 @@ export function createLogger({ app = 'server', module = '', level } = {}) {
 
   function write(lvlName, message, fields = {}, err) {
     if (LEVELS[lvlName] < threshold) return;
-    const frame = parseCallFrame(new Error().stack, 'logger');
+    const frame = frameFor(new Error().stack);
     const now = new Date();
     const time = now.toTimeString().slice(0, 8) + `.${String(now.getMilliseconds()).padStart(3, '0')}`;
     const prefix =
