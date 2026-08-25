@@ -24,24 +24,30 @@
   },
   "auth": {
     "login": "登录",
-    "title": "输入访问密码以进入工作台",
+    "title": "登录",
+    "description": "请输入访问密码以继续。",
     "password": "访问密码",
+    "passwordLabel": "访问密码",
     "passwordRequired": "请输入访问密码",
-    "passwordPlaceholder": "请输入访问密码",
-    "durationLabel": "会话有效期",
-    "untilBrowserClose": "直到下次浏览器打开前保持登录",
+    "passwordPlaceholder": "输入访问密码",
+    "expiryLabel": "会话有效期",
     "loginFailed": "密码错误或尝试过于频繁，请稍后再试",
     "sessionExpired": "会话已过期，请重新登录",
     "loginSucceeded": "登录成功",
-    "durations": {
-      "4h": "4 小时",
-      "8h": "8 小时",
+    "required": "请输入访问密码",
+    "error": "密码错误或会话已失效",
+    "footer": "x-auth-password 鉴权保护",
+    "serverRequired": "无法连接服务器，请通过 node dev-server.js 启动应用后再登录。",
+    "expiry": {
+      "3h": "3 小时",
+      "6h": "6 小时",
+      "9h": "9 小时",
       "12h": "12 小时",
       "24h": "24 小时",
       "7d": "7 天",
       "14d": "14 天",
       "30d": "30 天",
-      "90d": "90 天"
+      "browser": "下一次浏览器打开"
     }
   },
   "layout": {
@@ -53,8 +59,138 @@
     "light": "浅色",
     "dark": "深色"
   },
+  "header": {
+    "system": "跟随系统",
+    "light": "浅色",
+    "dark": "深色",
+    "language": "语言"
+  },
   "sidebar": {
-    "footerNote": "v0.1.0 · 零依赖模板"
+    "footerNote": "v0.1.0 · 零依赖模板",
+    "main": "主菜单",
+    "workspaces": "工作空间",
+    "createWorkspace": "新增工作空间",
+    "profile": "个人资料",
+    "profiles": "配置文件",
+    "settings": "设置",
+    "signOut": "退出登录"
+  },
+  "workspace": {
+    "title": "新增工作空间",
+    "editTitle": "编辑工作空间",
+    "zhCNLabel": "简体中文",
+    "zhCNPlaceholder": "输入简体中文名称",
+    "enLabel": "英文",
+    "enPlaceholder": "输入英文名称(作为标识)",
+    "zhTWLabel": "繁体中文(可选)",
+    "zhTWPlaceholder": "输入繁体中文名称",
+    "noteLabel": "备注(可选)",
+    "notePlaceholder": "输入备注",
+    "iconLabel": "图标",
+    "colorLabel": "颜色",
+    "create": "创建",
+    "save": "保存",
+    "edit": "编辑",
+    "delete": "删除",
+    "deleteTitle": "删除工作空间",
+    "deleteDesc": "将删除该工作空间及其全部数据,此操作不可撤销。",
+    "deleteConfirm": "删除",
+    "cancel": "取消",
+    "requiredZhCN": "请输入简体中文名称",
+    "requiredEn": "请输入英文名称(仅字母、数字、连字符)",
+    "enHint": "用于生成工作空间标识(ws-…)"
+  },
+  "profiles": {
+    "title": "配置文件",
+    "desc": "配置文件保存一组 外观/通知/显示 设置,切换即整体生效。",
+    "create": "新建配置文件",
+    "nameLabel": "名称",
+    "namePlaceholder": "输入配置文件名称",
+    "rename": "重命名",
+    "delete": "删除",
+    "deleteTitle": "删除配置文件",
+    "deleteDesc": "将删除该配置文件及其保存的外观/通知/显示设置。",
+    "cancel": "取消",
+    "save": "保存",
+    "requiredName": "请输入名称",
+    "defaultName": "默认"
+  },
+  "display": {
+    "submenuHint": "二级菜单项由模块注册表自动生成,新增模块无需手动维护。"
+  },
+  "avatar": {
+    "title": "头像",
+    "type": {
+      "initial": "首字母",
+      "icon": "图标",
+      "emoji": "Emoji",
+      "image": "上传图片"
+    },
+    "initialDesc": "自动使用用户名(或邮箱)首字母,修改用户名后同步更新。",
+    "iconDesc": "从预设图标中选择。",
+    "emojiDesc": "从预设 Emoji 中选择。",
+    "imageDesc": "支持 JPG/PNG/WebP,不超过 200KB,上传后自动居中裁切为方形。",
+    "upload": "选择图片",
+    "sizeError": "图片大小不能超过 200KB。",
+    "typeError": "请选择图片文件。",
+    "readError": "图片处理失败,请换一张重试。"
+  },
+  "placeholder": {
+    "wip": "开发中",
+    "back": "返回仪表盘"
+  },
+  "notFound": {
+    "desc": "您访问的页面不存在或已被移动。"
+  },
+  "settings": {
+    "title": "主题设置",
+    "description": "自定义外观、风格与布局。",
+    "appearance": "外观",
+    "close": "关闭",
+    "theme": "主题模式",
+    "sidebar": "侧边栏样式",
+    "layout": "布局",
+    "layoutDesc": "侧边栏样式与折叠模式固定为 inset / 图标模式(与参考项目默认一致)。",
+    "resetWidth": "重置侧边栏宽度",
+    "baseColor": "基础色",
+    "chartColor": "强调色",
+    "style": "风格",
+    "bodyFont": "正文字体",
+    "headingFont": "标题字体",
+    "iconLibrary": "图标库",
+    "lucide": "Lucide",
+    "radius": "圆角",
+    "radiusOptions": {
+      "default": "默认",
+      "none": "无",
+      "sm": "小",
+      "md": "中",
+      "lg": "大",
+      "full": "全圆角"
+    },
+    "menuColor": "菜单颜色",
+    "menuColorOptions": {
+      "default": "默认",
+      "inverted": "反色"
+    },
+    "menuAppearance": "菜单外观",
+    "menuAppearanceOptions": {
+      "solid": "实色",
+      "translucent": "半透明"
+    },
+    "menuAccent": "菜单强调",
+    "subtle": "Subtle",
+    "resetAll": "重置全部设置",
+    "variantOptions": {
+      "inset": "内嵌",
+      "floating": "悬浮",
+      "sidebar": "侧边栏"
+    },
+    "layoutOptions": {
+      "default": "默认",
+      "icon": "图标",
+      "offcanvas": "全屏"
+    }
   },
   "error": {
     "AUTH_UNAUTHORIZED": "未登录或会话已过期",

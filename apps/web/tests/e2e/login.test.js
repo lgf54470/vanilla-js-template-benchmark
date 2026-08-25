@@ -1,5 +1,5 @@
 /**
- * E2E：登录流程。
+ * E2E：登录流程（对齐移植后的参考项目 DOM：.auth-* 登录卡片 + [data-slot="sidebar-wrapper"] 壳层）。
  *
  * 场景 1：错误密码 → 显示错误提示，仍在登录页；
  * 场景 2：正确密码（admin123）→ 进入工作台，出现侧边栏与仪表盘。
@@ -11,39 +11,38 @@ export async function run({ client, baseUrl }) {
 
   // 登录页应出现
   await client.waitFor(() =>
-    client.evaluate(`!!document.querySelector('.login-page')`),
+    client.evaluate(`!!document.querySelector('.auth-wrap')`),
   );
   console.log('  [login] step1: 登录页就绪');
 
   // 场景 1：错误密码
   await client.evaluate(`(() => {
-    const input = document.querySelector('.login__password');
+    const input = document.querySelector('.auth-input');
     input.value = 'wrong-password';
     input.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
   await client.evaluate(`(() => {
-    const btn = document.querySelector('.login__submit');
-    btn.click();
+    document.querySelector('.auth-submit').click();
   })()`);
   await client.waitFor(() =>
     client.evaluate(`(() => {
-      const err = document.querySelector('.login__error');
-      return err && !err.hidden;
+      const err = document.querySelector('.auth-error');
+      return err && err.textContent.trim().length > 0;
     })()`),
   );
   console.log('  [login] step2: 错误密码提示出现');
 
   // 场景 2：正确密码 admin123
   await client.evaluate(`(() => {
-    const input = document.querySelector('.login__password');
+    const input = document.querySelector('.auth-input');
     input.value = 'admin123';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    document.querySelector('.login__submit').click();
+    document.querySelector('.auth-submit').click();
   })()`);
 
   // 进入工作台：出现应用外壳
   await client.waitFor(() =>
-    client.evaluate(`!!document.querySelector('.app-shell')`),
+    client.evaluate(`!!document.querySelector('[data-slot="sidebar-wrapper"]')`),
     15_000,
   );
   console.log('  [login] step3: 应用外壳出现');
@@ -55,9 +54,9 @@ export async function run({ client, baseUrl }) {
   );
   console.log('  [login] step4: 统计卡片出现');
 
-  // 侧边栏包含四个模块入口
+  // 侧边栏包含全部模块入口（父级菜单按钮）
   const sidebarLabels = await client.evaluate(`(() =>
-    [...document.querySelectorAll('.sidebar__item--parent .sidebar__label')].map((el) => el.textContent)
+    [...document.querySelectorAll('[data-slot="sidebar-menu-button"]')].map((el) => el.textContent.trim()).filter(Boolean)
   )()`);
   if (!sidebarLabels || sidebarLabels.length < 4) {
     throw new Error(`侧边栏模块数量异常: ${JSON.stringify(sidebarLabels)}`);

@@ -24,24 +24,30 @@
   },
   "auth": {
     "login": "Sign in",
-    "title": "Enter the access password to continue",
+    "title": "Sign in",
+    "description": "Enter the access password to continue.",
     "password": "Access password",
+    "passwordLabel": "Access password",
     "passwordRequired": "Please enter the access password",
     "passwordPlaceholder": "Enter access password",
-    "durationLabel": "Session duration",
-    "untilBrowserClose": "Keep me signed in until I close the browser",
+    "expiryLabel": "Session expires in",
     "loginFailed": "Invalid password or too many attempts, try again later",
     "sessionExpired": "Session expired, please sign in again",
     "loginSucceeded": "Signed in",
-    "durations": {
-      "4h": "4 hours",
-      "8h": "8 hours",
+    "required": "Please enter the password",
+    "error": "Incorrect password or expired session",
+    "footer": "Protected by x-auth-password",
+    "serverRequired": "Server unreachable — start the app via `node dev-server.js`.",
+    "expiry": {
+      "3h": "3 hours",
+      "6h": "6 hours",
+      "9h": "9 hours",
       "12h": "12 hours",
       "24h": "24 hours",
       "7d": "7 days",
       "14d": "14 days",
       "30d": "30 days",
-      "90d": "90 days"
+      "browser": "Until browser is closed"
     }
   },
   "layout": {
@@ -53,8 +59,138 @@
     "light": "Light",
     "dark": "Dark"
   },
+  "header": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "language": "Language"
+  },
   "sidebar": {
-    "footerNote": "v0.1.0 · zero-dependency template"
+    "footerNote": "v0.1.0 · zero-dependency template",
+    "main": "Main",
+    "workspaces": "Workspaces",
+    "createWorkspace": "Create workspace",
+    "profile": "Profile",
+    "profiles": "Profiles",
+    "settings": "Settings",
+    "signOut": "Sign out"
+  },
+  "workspace": {
+    "title": "New workspace",
+    "editTitle": "Edit workspace",
+    "zhCNLabel": "Simplified Chinese",
+    "zhCNPlaceholder": "Enter the Simplified Chinese name",
+    "enLabel": "English",
+    "enPlaceholder": "Enter the English name (identifier)",
+    "zhTWLabel": "Traditional Chinese (optional)",
+    "zhTWPlaceholder": "Enter the Traditional Chinese name",
+    "noteLabel": "Note (optional)",
+    "notePlaceholder": "Enter a note",
+    "iconLabel": "Icon",
+    "colorLabel": "Color",
+    "create": "Create",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete workspace",
+    "deleteDesc": "This will delete the workspace and all of its data. This action cannot be undone.",
+    "deleteConfirm": "Delete",
+    "cancel": "Cancel",
+    "requiredZhCN": "Please enter the Simplified Chinese name",
+    "requiredEn": "Please enter an English name (letters, numbers and dashes only)",
+    "enHint": "Used to generate the workspace ID (ws-...)"
+  },
+  "profiles": {
+    "title": "Profiles",
+    "desc": "A profile saves a set of appearance, notification and display settings — switching applies them at once.",
+    "create": "New profile",
+    "nameLabel": "Name",
+    "namePlaceholder": "Enter a profile name",
+    "rename": "Rename",
+    "delete": "Delete",
+    "deleteTitle": "Delete profile",
+    "deleteDesc": "The profile and the appearance, notification and display settings it saved will be removed.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "requiredName": "Name is required",
+    "defaultName": "Default"
+  },
+  "display": {
+    "submenuHint": "Submenu items are generated automatically from the module registry — no manual maintenance when adding modules."
+  },
+  "avatar": {
+    "title": "Avatar",
+    "type": {
+      "initial": "Initial",
+      "icon": "Icon",
+      "emoji": "Emoji",
+      "image": "Upload image"
+    },
+    "initialDesc": "Uses the first letter of your username (or email); updates when you change it.",
+    "iconDesc": "Pick a preset icon.",
+    "emojiDesc": "Pick a preset emoji.",
+    "imageDesc": "JPG, PNG or WebP, up to 200KB; auto-cropped to a square.",
+    "upload": "Choose image",
+    "sizeError": "The image must be smaller than 200KB.",
+    "typeError": "Please choose an image file.",
+    "readError": "Failed to process the image. Please try another one."
+  },
+  "placeholder": {
+    "wip": "Work in progress",
+    "back": "Back to Dashboard"
+  },
+  "notFound": {
+    "desc": "The page you are looking for does not exist or has been moved."
+  },
+  "settings": {
+    "title": "Theme Settings",
+    "description": "Customize appearance, style and layout.",
+    "appearance": "Appearance",
+    "close": "Close",
+    "theme": "Theme mode",
+    "sidebar": "Sidebar style",
+    "layout": "Layout",
+    "layoutDesc": "Sidebar variant and collapsible mode are fixed to inset / icon (same as the reference defaults).",
+    "resetWidth": "Reset sidebar width",
+    "baseColor": "Base color",
+    "chartColor": "Accent color",
+    "style": "Style",
+    "bodyFont": "Body font",
+    "headingFont": "Heading font",
+    "iconLibrary": "Icon library",
+    "lucide": "Lucide",
+    "radius": "Corner radius",
+    "radiusOptions": {
+      "default": "Default",
+      "none": "None",
+      "sm": "Small",
+      "md": "Medium",
+      "lg": "Large",
+      "full": "Full"
+    },
+    "menuColor": "Menu color",
+    "menuColorOptions": {
+      "default": "Default",
+      "inverted": "Inverted"
+    },
+    "menuAppearance": "Menu appearance",
+    "menuAppearanceOptions": {
+      "solid": "Solid",
+      "translucent": "Translucent"
+    },
+    "menuAccent": "Menu accent",
+    "subtle": "Subtle",
+    "resetAll": "Reset all settings",
+    "variantOptions": {
+      "inset": "Inset",
+      "floating": "Floating",
+      "sidebar": "Sidebar"
+    },
+    "layoutOptions": {
+      "default": "Default",
+      "icon": "Icon",
+      "offcanvas": "Off-canvas"
+    }
   },
   "error": {
     "AUTH_UNAUTHORIZED": "Not authenticated or session expired",

@@ -8,14 +8,27 @@
 export const name = '笔记与对话流程';
 
 async function login(client) {
-  await client.waitFor(() => client.evaluate(`!!document.querySelector('.login-page')`), 10_000);
+  await client.waitFor(() => client.evaluate(`!!document.querySelector('.auth-wrap')`), 10_000);
   await client.evaluate(`(() => {
-    const input = document.querySelector('.login__password');
+    const input = document.querySelector('.auth-input');
     input.value = 'admin123';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    document.querySelector('.login__submit').click();
+    document.querySelector('.auth-submit').click();
   })()`);
-  await client.waitFor(() => client.evaluate(`!!document.querySelector('.app-shell')`), 15_000);
+  await client.waitFor(() => client.evaluate(`!!document.querySelector('[data-slot="sidebar-wrapper"]')`), 15_000);
+}
+
+/** 打开某模块的子菜单并点击其默认子路由链接（新壳层中多子页模块渲染为可折叠父菜单）。 */
+async function openSubmenuAndClick(client, moduleId, href) {
+  await client.evaluate(`(() => {
+    const toggle = document.querySelector('[data-submenu-toggle="${moduleId}"]');
+    if (toggle) toggle.click();
+  })()`);
+  await client.waitFor(() => client.evaluate(`!!document.querySelector('a[data-link="${href}"]')`), 5_000);
+  await client.evaluate(`(() => {
+    const link = document.querySelector('a[data-link="${href}"]');
+    link.click();
+  })()`);
 }
 
 export async function run({ client, baseUrl }) {
@@ -26,10 +39,7 @@ export async function run({ client, baseUrl }) {
 
   // ---------- 笔记 ----------
   // 进入笔记列表
-  await client.evaluate(`(() => {
-    const link = [...document.querySelectorAll('.sidebar__item')].find((el) => el.dataset.path === '/notes');
-    link.click();
-  })()`);
+  await openSubmenuAndClick(client, 'notes', '/notes');
   await client.waitFor(() => client.evaluate(`!!document.querySelector('fb-notes-list-view')`), 10_000);
   console.log('  [notes-chat] notes 列表就绪');
 
@@ -103,10 +113,7 @@ export async function run({ client, baseUrl }) {
   console.log('  [notes-chat] 笔记删除成功');
 
   // ---------- 对话 ----------
-  await client.evaluate(`(() => {
-    const link = [...document.querySelectorAll('.sidebar__item')].find((el) => el.dataset.path === '/chat');
-    link.click();
-  })()`);
+  await openSubmenuAndClick(client, 'chat', '/chat');
   await client.waitFor(() => client.evaluate(`!!document.querySelector('fb-chat-conversation-view')`), 10_000);
   console.log('  [notes-chat] 对话页就绪');
 

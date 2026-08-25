@@ -24,24 +24,30 @@
   },
   "auth": {
     "login": "登入",
-    "title": "輸入存取密碼以進入工作台",
+    "title": "登入",
+    "description": "請輸入存取密碼以繼續。",
     "password": "存取密碼",
+    "passwordLabel": "存取密碼",
     "passwordRequired": "請輸入存取密碼",
     "passwordPlaceholder": "請輸入存取密碼",
-    "durationLabel": "工作階段有效期",
-    "untilBrowserClose": "直到下次瀏覽器開啟前保持登入",
+    "expiryLabel": "工作階段有效期限",
     "loginFailed": "密碼錯誤或嘗試過於頻繁，請稍後再試",
     "sessionExpired": "工作階段已過期，請重新登入",
     "loginSucceeded": "登入成功",
-    "durations": {
-      "4h": "4 小時",
-      "8h": "8 小時",
+    "required": "請輸入存取密碼",
+    "error": "密碼錯誤或工作階段已失效",
+    "footer": "x-auth-password 鑑權保護",
+    "serverRequired": "無法連線伺服器，請透過 node dev-server.js 啟動應用程式後再登入。",
+    "expiry": {
+      "3h": "3 小時",
+      "6h": "6 小時",
+      "9h": "9 小時",
       "12h": "12 小時",
       "24h": "24 小時",
       "7d": "7 天",
       "14d": "14 天",
       "30d": "30 天",
-      "90d": "90 天"
+      "browser": "下一次瀏覽器開啟"
     }
   },
   "layout": {
@@ -53,8 +59,138 @@
     "light": "淺色",
     "dark": "深色"
   },
+  "header": {
+    "system": "跟隨系統",
+    "light": "淺色",
+    "dark": "深色",
+    "language": "語言"
+  },
   "sidebar": {
-    "footerNote": "v0.1.0 · 零依賴模板"
+    "footerNote": "v0.1.0 · 零依賴模板",
+    "main": "主選單",
+    "workspaces": "工作空間",
+    "createWorkspace": "新增工作空間",
+    "profile": "個人資料",
+    "profiles": "設定檔",
+    "settings": "設定",
+    "signOut": "登出"
+  },
+  "workspace": {
+    "title": "新增工作空間",
+    "editTitle": "編輯工作空間",
+    "zhCNLabel": "簡體中文",
+    "zhCNPlaceholder": "輸入簡體中文名稱",
+    "enLabel": "英文",
+    "enPlaceholder": "輸入英文名稱(作為識別碼)",
+    "zhTWLabel": "繁體中文(可選)",
+    "zhTWPlaceholder": "輸入繁體中文名稱",
+    "noteLabel": "備註(可選)",
+    "notePlaceholder": "輸入備註",
+    "iconLabel": "圖示",
+    "colorLabel": "顏色",
+    "create": "建立",
+    "save": "儲存",
+    "edit": "編輯",
+    "delete": "刪除",
+    "deleteTitle": "刪除工作空間",
+    "deleteDesc": "將刪除該工作空間及其全部資料,此操作無法復原。",
+    "deleteConfirm": "刪除",
+    "cancel": "取消",
+    "requiredZhCN": "請輸入簡體中文名稱",
+    "requiredEn": "請輸入英文名稱(僅字母、數字、連字元)",
+    "enHint": "用於產生工作空間識別碼(ws-…)"
+  },
+  "profiles": {
+    "title": "設定檔",
+    "desc": "設定檔保存一組 外觀/通知/顯示 設定,切換即整體生效。",
+    "create": "新增設定檔",
+    "nameLabel": "名稱",
+    "namePlaceholder": "輸入設定檔名稱",
+    "rename": "重新命名",
+    "delete": "刪除",
+    "deleteTitle": "刪除設定檔",
+    "deleteDesc": "將刪除該設定檔及其保存的外觀/通知/顯示設定。",
+    "cancel": "取消",
+    "save": "儲存",
+    "requiredName": "請輸入名稱",
+    "defaultName": "預設"
+  },
+  "display": {
+    "submenuHint": "二級選單項目由模組註冊表自動產生,新增模組無需手動維護。"
+  },
+  "avatar": {
+    "title": "頭像",
+    "type": {
+      "initial": "首字母",
+      "icon": "圖示",
+      "emoji": "Emoji",
+      "image": "上傳圖片"
+    },
+    "initialDesc": "自動使用使用者名稱(或信箱)首字母,修改使用者名稱後同步更新。",
+    "iconDesc": "從預設圖示中選擇。",
+    "emojiDesc": "從預設 Emoji 中選擇。",
+    "imageDesc": "支援 JPG/PNG/WebP,不超過 200KB,上傳後自動居中裁切為方形。",
+    "upload": "選擇圖片",
+    "sizeError": "圖片大小不能超過 200KB。",
+    "typeError": "請選擇圖片檔案。",
+    "readError": "圖片處理失敗,請換一張重試。"
+  },
+  "placeholder": {
+    "wip": "開發中",
+    "back": "返回儀表板"
+  },
+  "notFound": {
+    "desc": "您造訪的頁面不存在或已被移動。"
+  },
+  "settings": {
+    "title": "主題設定",
+    "description": "自訂外觀、風格與佈局。",
+    "appearance": "外觀",
+    "close": "關閉",
+    "theme": "主題模式",
+    "sidebar": "側邊欄樣式",
+    "layout": "佈局",
+    "layoutDesc": "側邊欄樣式與收合模式固定為 inset / 圖示模式(與參考專案預設一致)。",
+    "resetWidth": "重設側邊欄寬度",
+    "baseColor": "基礎色",
+    "chartColor": "強調色",
+    "style": "風格",
+    "bodyFont": "正文字體",
+    "headingFont": "標題字體",
+    "iconLibrary": "圖示庫",
+    "lucide": "Lucide",
+    "radius": "圓角",
+    "radiusOptions": {
+      "default": "預設",
+      "none": "無",
+      "sm": "小",
+      "md": "中",
+      "lg": "大",
+      "full": "全圓角"
+    },
+    "menuColor": "選單顏色",
+    "menuColorOptions": {
+      "default": "預設",
+      "inverted": "反色"
+    },
+    "menuAppearance": "選單外觀",
+    "menuAppearanceOptions": {
+      "solid": "實色",
+      "translucent": "半透明"
+    },
+    "menuAccent": "選單強調",
+    "subtle": "Subtle",
+    "resetAll": "重設全部設定",
+    "variantOptions": {
+      "inset": "內嵌",
+      "floating": "懸浮",
+      "sidebar": "側邊欄"
+    },
+    "layoutOptions": {
+      "default": "預設",
+      "icon": "圖示",
+      "offcanvas": "全螢幕"
+    }
   },
   "error": {
     "AUTH_UNAUTHORIZED": "未登入或工作階段已過期",

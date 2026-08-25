@@ -1,48 +1,84 @@
 /**
- * layout/header —— 顶栏。
- * 包含：移动端汉堡按钮、当前页标题、三态主题开关、用户头像、退出登录。
+ * layout/header —— 顶栏渲染（移植自 html-template js/core/shell.js headerHtml）。
+ *
+ * 从左到右：侧边栏开关 → "One API" 面包屑 → 语言下拉 → 三态主题切换（胶囊 radio group）
+ * → 主题设置面板按钮 → 登出。
+ * 交互事件由 app-shell 的 document 级事件委托统一处理。
  */
 
-import { h } from '../shared/utils/dom.js';
-import { icon } from '../shared/icons/index.js';
+import { iconSvg } from '../shared/icons/index.js';
+import { buttonClass, dropdownContentClass, dropdownItemClass, dropdownLabelClass, dropdownSeparator, escHtml } from '../shared/utils/ui.js';
 
-export function renderHeader({ ctx, onMenu, titleEl }) {
-  const t = ctx.i18n.t.bind(ctx.i18n);
-  const { theme, apiClient } = ctx;
+const LANG_ITEMS = [
+  { value: 'zh-CN', native: '简体中文', short: '简体' },
+  { value: 'zh-TW', native: '繁體中文', short: '繁體' },
+  { value: 'en', native: 'English', short: 'EN' },
+];
 
-  const menuBtn = h('button', {
-    class: 'header__menu-btn',
-    type: 'button',
-    onClick: () => onMenu(),
-  }, icon('menu'));
+/** 顶栏 HTML（纯字符串）。 */
+export function headerHtml(t, settings) {
+  const theme = settings.theme;
+  const locale = settings.locale;
+  const themeButtons = [
+    { value: 'system', icon: 'monitor', key: 'header.system' },
+    { value: 'light', icon: 'sun', key: 'header.light' },
+    { value: 'dark', icon: 'moon', key: 'header.dark' },
+  ];
+  // mpages 胶囊式 radio group：选中项反白填充，未选中悬停高亮
+  const themeGroup =
+    '<div class="theme-switch" role="group">' +
+    themeButtons
+      .map((b) => {
+        const checked = theme === b.value;
+        return (
+          `<button type="button" data-theme-btn="${b.value}" aria-pressed="${checked}" class="${checked ? 'is-checked' : ''}" data-tip="${escHtml(t(b.key))}" aria-label="${escHtml(t(b.key))}">` +
+          iconSvg(b.icon) +
+          `<span class="sr-only">${escHtml(t(b.key))}</span></button>`
+        );
+      })
+      .join('') +
+    '</div>';
 
-  const themeSwitch = document.createElement('fb-theme-switch');
-  themeSwitch.setAttribute('value', theme.getPref());
-  themeSwitch.addEventListener('change', (e) => {
-    theme.setPref(e.detail.value);
-  });
+  const langMenu =
+    '<div class="relative" data-dropdown>' +
+    `<button type="button" data-dropdown-trigger class="${buttonClass('ghost', 'icon-sm', 'size-7')}" aria-label="${escHtml(t('header.language'))}" data-tip="${escHtml(t('header.language'))}">` +
+    iconSvg('languages', { class: 'size-4' }) +
+    `<span class="sr-only">${escHtml(t('header.language'))}</span></button>` +
+    `<div data-dropdown-menu class="${dropdownContentClass('min-w-44')}" data-side="bottom" role="menu">` +
+    `<div class="${dropdownLabelClass('text-xs text-muted-foreground')}">${escHtml(t('header.language'))}</div>` +
+    dropdownSeparator() +
+    LANG_ITEMS
+      .map((l) => {
+        const selected = locale === l.value;
+        return (
+          `<button type="button" role="menuitem" data-lang="${l.value}" class="${dropdownItemClass('gap-2')}">` +
+          '<span class="flex w-4 justify-center">' +
+          (selected ? iconSvg('check', { class: 'size-4' }) : '') +
+          '</span>' +
+          `<span class="min-w-0 flex-1 truncate">${l.native}</span>` +
+          `<span class="text-xs text-muted-foreground">${l.short}</span>` +
+          '</button>'
+        );
+      })
+      .join('') +
+    '</div></div>';
 
-  const avatar = document.createElement('fb-avatar');
-  avatar.setAttribute('size', 'sm');
-
-  const logoutBtn = h('button', {
-    class: 'header__icon-btn',
-    type: 'button',
-    onClick: () => apiClient.logout(),
-  }, icon('log-out'));
-
-  /** 语言切换后刷新全部文案（i18n:locale-changed 订阅）。 */
-  function applyLabels() {
-    menuBtn.setAttribute('aria-label', t('layout.menu'));
-    themeSwitch.labels = { system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') };
-    logoutBtn.setAttribute('title', t('common.logout'));
-    logoutBtn.setAttribute('aria-label', t('common.logout'));
-    avatar.setAttribute('name', ctx.profileName?.() ?? '');
-  }
-  applyLabels();
-
-  const actions = h('div', { class: 'header__actions' }, [themeSwitch, avatar, logoutBtn]);
-
-  const header = h('header', { class: 'app-shell__header' }, [menuBtn, h('h1', { class: 'header__title' }, titleEl), actions]);
-  return { el: header, refreshLabels: applyLabels };
+  return (
+    '<header class="relative isolate z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3">' +
+    `<button type="button" data-sidebar-trigger data-slot="sidebar-trigger" class="${buttonClass('ghost', 'icon-sm', 'size-7')}" aria-label="Toggle Sidebar" data-tip="Toggle Sidebar">` +
+    iconSvg('panel-left', { class: 'size-4' }) +
+    '<span class="sr-only">Toggle Sidebar</span></button>' +
+    '<div class="flex items-center gap-1.5 text-sm text-muted-foreground">' +
+    '<span class="font-medium text-foreground">One API</span></div>' +
+    '<div class="ms-auto flex items-center gap-1.5">' +
+    langMenu +
+    themeGroup +
+    `<button type="button" data-sheet-trigger class="${buttonClass('ghost', 'icon-sm', 'size-7')}" aria-label="${escHtml(t('settings.title'))}" data-tip="${escHtml(t('settings.title'))}">` +
+    iconSvg('palette', { class: 'size-4' }) +
+    '</button>' +
+    `<button type="button" data-signout class="${buttonClass('ghost', 'icon-sm', 'size-7')}" data-tip="${escHtml(t('sidebar.signOut'))}" aria-label="${escHtml(t('sidebar.signOut'))}">` +
+    iconSvg('log-out', { class: 'size-4' }) +
+    '</button>' +
+    '</div></header>'
+  );
 }
