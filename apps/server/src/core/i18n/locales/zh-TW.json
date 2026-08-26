@@ -1,0 +1,21 @@
+{
+  "appName": "Vanilla JS 範本",
+  "common": {
+    "saved": "已儲存",
+    "assistantPlaceholder": "（範本佔位回覆：請在 service 層接入你的 LLM API。）",
+    "untitledConversation": "未命名會話"
+  },
+  "errors": {
+    "UNAUTHORIZED": "工作階段無效或已過期，請重新登入",
+    "FORBIDDEN": "沒有執行此操作的權限",
+    "INVALID_CREDENTIALS": "密碼錯誤",
+    "RATE_LIMITED": "失敗次數過多，請稍後再試",
+    "VALIDATION_ERROR": "參數校驗失敗：{field}",
+    "NOT_FOUND": "資源不存在",
+    "INTERNAL_ERROR": "服務內部錯誤，請稍後重試",
+    "NOTE_NOT_FOUND": "筆記不存在",
+    "TAG_NOT_FOUND": "標籤不存在",
+    "CONVERSATION_NOT_FOUND": "會話不存在",
+    "MESSAGE_NOT_FOUND": "訊息不存在"
+  }
+}

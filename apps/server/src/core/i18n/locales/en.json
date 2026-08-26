@@ -1,0 +1,21 @@
+{
+  "appName": "Vanilla JS Template",
+  "common": {
+    "saved": "Saved",
+    "assistantPlaceholder": "(Template placeholder reply — wire up your LLM API in the service layer.)",
+    "untitledConversation": "Untitled conversation"
+  },
+  "errors": {
+    "UNAUTHORIZED": "Session is invalid or expired, please sign in again",
+    "FORBIDDEN": "You do not have permission to perform this action",
+    "INVALID_CREDENTIALS": "Incorrect password",
+    "RATE_LIMITED": "Too many failed attempts, please retry later",
+    "VALIDATION_ERROR": "Validation failed: {field}",
+    "NOT_FOUND": "Resource not found",
+    "INTERNAL_ERROR": "Internal server error, please try again later",
+    "NOTE_NOT_FOUND": "Note not found",
+    "TAG_NOT_FOUND": "Tag not found",
+    "CONVERSATION_NOT_FOUND": "Conversation not found",
+    "MESSAGE_NOT_FOUND": "Message not found"
+  }
+}

@@ -35,10 +35,10 @@ dev (_require "scripts/dev-server.mjs"):
 test: test-unit test-integration
 
 test-unit:
-    node --test apps/server/tests/unit apps/web/tests/unit
+    node --test 'apps/server/tests/unit/*.test.js' 'apps/web/tests/unit/*.test.js'
 
 test-integration:
-    node --test apps/server/tests/integration
+    node --test 'apps/server/tests/integration/*.test.js'
 
 test-e2e (_require "scripts/run-e2e.mjs"):
     node scripts/run-e2e.mjs
