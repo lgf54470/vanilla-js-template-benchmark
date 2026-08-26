@@ -113,7 +113,8 @@
     "cancel": "Cancel",
     "save": "Save",
     "requiredName": "Name is required",
-    "defaultName": "Default"
+    "defaultName": "Default",
+    "manage": "Manage profiles"
   },
   "display": {
     "submenuHint": "Submenu items are generated automatically from the module registry — no manual maintenance when adding modules."

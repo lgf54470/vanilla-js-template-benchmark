@@ -37,6 +37,30 @@ function closeDropdowns() {
   document.querySelectorAll('[data-dropdown-trigger]').forEach((tr) => tr.removeAttribute('aria-expanded'));
 }
 
+/** 按触发器位置计算并设置「配置文件」飞出面板的 fixed 坐标（含视口防溢出）。 */
+function positionProfileFlyout(wrap) {
+  const trigger = wrap && wrap.querySelector('[data-open-profiles-sub]');
+  const fly = wrap && wrap.querySelector('[data-profile-flyout]');
+  if (!trigger || !fly) return;
+  const tr = trigger.getBoundingClientRect();
+  // 临时显示量尺寸（display:none 时拿不到宽高）
+  fly.style.visibility = 'hidden';
+  fly.style.display = 'block';
+  const fw = fly.offsetWidth;
+  const fh = fly.offsetHeight;
+  fly.style.visibility = '';
+  fly.style.display = '';
+  const gap = 6;
+  let left = tr.right + gap;
+  let top = tr.top;
+  // 水平防溢出：右侧放不下翻到触发器左侧
+  if (left + fw > window.innerWidth - gap) left = Math.max(gap, tr.left - fw - gap);
+  // 垂直防溢出：下方放不下整体上移贴合视口底部
+  if (top + fh > window.innerHeight - gap) top = Math.max(gap, window.innerHeight - fh - gap);
+  fly.style.left = `${Math.round(left)}px`;
+  fly.style.top = `${Math.round(top)}px`;
+}
+
 /** 渲染配置文件列表弹窗（点击条目切换，悬停显示重命名/删除）。 */
 function renderListDialog() {
   const list = profiles();
@@ -197,22 +221,47 @@ export function initProfileDialogs({ settingsService: svc, i18n: i18nObj, onFull
   onFullRender = render;
 }
 
+// 悬停进入 / 键盘聚焦时按触发器位置摆放飞出面板（fixed 坐标，避免被菜单 overflow 裁剪）
+document.addEventListener('mouseover', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const wrap = t.closest('[data-pf-submenu]');
+  if (wrap) positionProfileFlyout(wrap);
+});
+document.addEventListener('focusin', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const wrap = t.closest('[data-pf-submenu]');
+  if (wrap) positionProfileFlyout(wrap);
+});
+
 document.addEventListener('click', (e) => {
   const target = e.target;
   if (!target.closest) return;
 
-  // 头像下拉菜单「配置文件」入口
+  // 头像菜单「配置文件」子菜单触发器：点击切换右侧飞出列表（触屏/键盘兜底，悬停为主）
+  const subTrigger = target.closest('[data-open-profiles-sub]');
+  if (subTrigger) {
+    const wrap = subTrigger.closest('[data-pf-submenu]');
+    if (wrap) {
+      wrap.classList.toggle('is-open');
+      positionProfileFlyout(wrap);
+    }
+    return;
+  }
+  // 头像下拉菜单「配置文件」管理入口（飞出列表底部）
   if (target.closest('[data-open-profiles]')) {
     closeDropdowns();
     openDialog();
     return;
   }
-  // 切换配置文件
+  // 切换配置文件（飞出列表 / 管理弹窗共用）
   const item = target.closest('[data-profile]');
   if (item) {
     const id = item.getAttribute('data-profile');
     if (id && id !== settings().activeProfile) settingsService.switchProfile(id);
     closeDialog();
+    closeDropdowns();
     return;
   }
   const editBtn = target.closest('[data-pf-edit]');

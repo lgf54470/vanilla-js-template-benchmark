@@ -113,7 +113,8 @@
     "cancel": "取消",
     "save": "儲存",
     "requiredName": "請輸入名稱",
-    "defaultName": "預設"
+    "defaultName": "預設",
+    "manage": "設定檔管理"
   },
   "display": {
     "submenuHint": "二級選單項目由模組註冊表自動產生,新增模組無需手動維護。"

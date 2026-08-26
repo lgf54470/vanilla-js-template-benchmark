@@ -113,7 +113,8 @@
     "cancel": "取消",
     "save": "保存",
     "requiredName": "请输入名称",
-    "defaultName": "默认"
+    "defaultName": "默认",
+    "manage": "配置文件管理"
   },
   "display": {
     "submenuHint": "二级菜单项由模块注册表自动生成,新增模块无需手动维护。"

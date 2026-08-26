@@ -12,7 +12,7 @@
 import { iconSvg } from '../shared/icons/index.js';
 import {
   avatarHtml, buttonClass, cn, dropdownContentClass, dropdownItemClass,
-  dropdownLabelClass, dropdownSeparator, escHtml,
+  dropdownLabelClass, dropdownSeparator, escAttr, escHtml,
 } from '../shared/utils/ui.js';
 import { workspaceDisplayName, findWorkspace } from '../core/settings/workspaces.js';
 import { defaultWorkspaces } from '../core/settings/workspaces.js';
@@ -131,6 +131,19 @@ export function sidebarHtml(navItems, settings, t, pathname, openSubmenus) {
   const profiles = settings.profiles && settings.profiles.length ? settings.profiles : defaultProfiles();
   const activeProfile = findProfile(profiles, settings.activeProfile);
   const activeProfileName = profileDisplayName(activeProfile, t);
+  // 「配置文件」子菜单飞出列表（VSCode 风格：悬停右侧出现配置文件列表，底部为管理入口）
+  const profileRows = profiles
+    .map((p) => {
+      const isActive = activeProfile && p.id === activeProfile.id;
+      return (
+        `<button type="button" role="menuitem" data-profile="${escAttr(p.id)}" class="${dropdownItemClass('gap-2.5')}${isActive ? ' bg-accent text-accent-foreground' : ''}">` +
+        '<span class="pf-fly-badge">' + iconSvg('user-cog', { class: 'size-3.5' }) + '</span>' +
+        `<span class="flex-1 truncate text-left">${escHtml(profileDisplayName(p, t))}</span>` +
+        (isActive ? iconSvg('check', { class: 'size-3.5' }) : '') +
+        '</button>'
+      );
+    })
+    .join('');
   const userItems =
     `<div class="${dropdownLabelClass('p-0 font-normal')}">` +
     '<div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">' +
@@ -143,10 +156,26 @@ export function sidebarHtml(navItems, settings, t, pathname, openSubmenus) {
     `<button type="button" role="menuitem" data-nav-profile class="${dropdownItemClass()}">` +
     iconSvg('user', { class: 'size-4' }) +
     `<span>${escHtml(t('sidebar.profile'))}</span></button>` +
-    `<button type="button" role="menuitem" data-open-profiles class="${dropdownItemClass()}">` +
+    '<div class="relative" data-pf-submenu>' +
+    `<button type="button" role="menuitem" data-open-profiles-sub class="${dropdownItemClass()}">` +
     iconSvg('user-cog', { class: 'size-4' }) +
     `<span>${escHtml(t('sidebar.profiles'))}</span>` +
-    `<span class="ml-auto truncate text-xs text-muted-foreground">${escHtml(activeProfileName)}</span></button>` +
+    `<span class="ml-auto flex min-w-0 items-center gap-0.5">` +
+    `<span class="truncate text-xs text-muted-foreground">${escHtml(activeProfileName)}</span>` +
+    iconSvg('chevron-right', { class: 'size-3 shrink-0 text-muted-foreground' }) +
+    '</span>' +
+    '</button>' +
+    '<div class="pf-flyout" data-profile-flyout>' +
+    '<div class="pf-flyout-inner">' +
+    profileRows +
+    dropdownSeparator() +
+    `<button type="button" role="menuitem" data-open-profiles class="${dropdownItemClass('gap-2')}">` +
+    iconSvg('settings', { class: 'size-3.5' }) +
+    `<span>${escHtml(t('profiles.manage'))}</span>` +
+    '</button>' +
+    '</div>' +
+    '</div>' +
+    '</div>' +
     `<button type="button" role="menuitem" data-nav-settings class="${dropdownItemClass()}">` +
     iconSvg('settings', { class: 'size-4' }) +
     `<span>${escHtml(t('sidebar.settings'))}</span></button>` +
