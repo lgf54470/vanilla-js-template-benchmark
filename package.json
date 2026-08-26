@@ -1,0 +1,17 @@
+{
+  "name": "vanilla-js-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "零运行时依赖（Hono 除外）、模块化、多平台自适应的纯 Vanilla JS 全栈项目模板",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test apps/server/tests/unit apps/server/tests/integration apps/web/tests/unit"
+  },
+  "dependencies": {
+    "hono": "^4.13.4"
+  }
+}
