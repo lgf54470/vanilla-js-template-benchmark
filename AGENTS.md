@@ -136,6 +136,7 @@
 - **`shared/styles/layer-order.css` 是层序锚点，必须最先加载；注释中禁止出现字面 `*/` 序列**（引用路径用 `modules/<module>/styles.css` 写法）——否则会提前闭合块注释、吞掉文件末尾的 `@layer old;`，old 层退化为最高优先级（全站样式事故）。改动后必须验证 `document.querySelector('link[href*=layer-order]').sheet.cssRules.length > 0`。
 - **`base.css` 里的 `#root{height:100%}` 不可删**：app.css 只给参考项目的 `#app` 设了高度，删掉会让 shell 内部滚动失效、分页等底部内容溢出视口（下拉菜单被裁切）。
 - **reset 禁止给正文元素写显式 `color`，颜色交给继承**：base.css 里曾有过 `p{color:var(--color-foreground)}`（`h1..h4` 同款）——它是通用 `p`/`h` 元素选择器，即便在 `@layer old` 也会波及全站所有正文元素、切断容器继承。一旦 `<p>` 位于深色/非默认背景容器内，文字被强制回退成 `--foreground` 深色，与深色容器背景同色不可见（chats 用户气泡曾因此深底黑字）。`body` 已设默认前景色，裸正文元素靠继承天然有色，故 reset **只做结构性清零，严禁给 `p/h1..h4/li` 写显式 `color`**；颜色归 `body`/容器语义规则（详见 `docs/bug/2026-08-26-base-reset-p-foreground-traps-text-in-dark-containers.md`）。
+- **弹层（下拉/飞出面板/tooltip）严禁挂在带 `overflow:hidden/auto/scroll` 或 `contain` 的祖先内**：绝对定位弹层会被该祖先**静默裁剪**，而 `getBoundingClientRect` 仍报真实尺寸、完全察觉不到（rect 会撒谎）。凡弹层定位链上存在滚动/裁剪容器（卡片、下拉菜单、表格卡等），一律 **`position:fixed` + JS 按触发器坐标定位**，并做视口防溢出（水平越界翻侧、垂直越界上移贴合视口、`z-index` 抬高）；排查「弹层被遮挡」先量 rect 再用 `elementFromPoint` 探测边界外像素归属（LLM 卡片下拉、头像菜单飞出面板两次踩坑，详见 `docs/bug/2026-08-26-overflow-clips-absolutely-positioned-popovers.md`）。
 - 诊断手法：遍历 CSSOM 判嵌套用 `r.cssRules && r.cssRules.length`（`CSSStyleRule` 也有空的 `cssRules`，只判 truthy 会永远读不到规则）；怀疑层序时用成对注入探针（`@layer a{...}` vs `@layer b{...}` + 一个 div）实测谁胜出，不要只靠代码推断。写选择器覆盖“自身带目标类”的元素前，用 `parentElement === target` 确认 DOM 层结构（如气泡类同时是 `chat-md`、文字是直接子级），隔层多写一个祖先选择器会永远不命中、连 `!important` 也不生效。
 
 ## 8. 数据库变更流程
