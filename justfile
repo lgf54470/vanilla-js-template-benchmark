@@ -23,7 +23,7 @@ default:
 # -----------------------------------------------------------------------------
 
 # 本地并行启动：后端 API(:{{port}}) + 前端同源开发服务(:{{dev_web_port}})
-dev (_require "scripts/dev-server.mjs"):
+dev: (_require "scripts/dev-server.mjs")
     node apps/server/src/entry.node.js &
     node scripts/dev-server.mjs &
     wait
@@ -40,7 +40,7 @@ test-unit:
 test-integration:
     node --test 'apps/server/tests/integration/*.test.js'
 
-test-e2e (_require "scripts/run-e2e.mjs"):
+test-e2e: (_require "scripts/run-e2e.mjs")
     node scripts/run-e2e.mjs
 
 # -----------------------------------------------------------------------------
@@ -52,27 +52,27 @@ lint:
     node scripts/check-style-literals.mjs
     node scripts/check-i18n-keys.mjs
 
-fmt (_require "scripts/fmt.mjs"):
+fmt: (_require "scripts/fmt.mjs")
     node scripts/fmt.mjs
 
 # -----------------------------------------------------------------------------
 # 数据库（AGENTS.md § 8）
 # -----------------------------------------------------------------------------
 
-db-migrate (_require "scripts/migrate.mjs"):
+db-migrate: (_require "scripts/migrate.mjs")
     node scripts/migrate.mjs
 
-db-new-migration name (_require "scripts/generate-migration.mjs"):
+db-new-migration name: (_require "scripts/generate-migration.mjs")
     node scripts/generate-migration.mjs "{{name}}"
 
-db-seed (_require "scripts/seed.mjs"):
+db-seed: (_require "scripts/seed.mjs")
     node scripts/seed.mjs
 
 # -----------------------------------------------------------------------------
 # 鉴权辅助
 # -----------------------------------------------------------------------------
 
-auth-set-password (_require "scripts/hash-password.mjs"):
+auth-set-password: (_require "scripts/hash-password.mjs")
     node scripts/hash-password.mjs
 
 # -----------------------------------------------------------------------------
